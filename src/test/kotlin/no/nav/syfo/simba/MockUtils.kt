@@ -121,6 +121,6 @@ fun mockAvsenderSystem(): AvsenderSystem =
 fun mockTilSpinoInntektsmelding(im: Inntektsmelding): SpinoInntektsmelding =
     mapInntektsmelding(
         arkivreferanse = "im1",
-        aktorId = "2",
+        aktoerId = "2",
         im = im,
     )

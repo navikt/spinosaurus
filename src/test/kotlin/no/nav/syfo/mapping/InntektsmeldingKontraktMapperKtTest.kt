@@ -22,7 +22,7 @@ class InntektsmeldingKontraktMapperKtTest {
         val dto =
             InntektsmeldingEntitet(
                 uuid = UUID.randomUUID(),
-                aktorId = grunnleggendeInntektsmelding.aktorId.toString(),
+                aktoerId = grunnleggendeInntektsmelding.aktorId.toString(),
                 fnr = Fnr.genererGyldig(),
                 data = om.writeValueAsString(grunnleggendeInntektsmelding),
             )
@@ -42,7 +42,7 @@ class InntektsmeldingKontraktMapperKtTest {
         val dto =
             InntektsmeldingEntitet(
                 uuid = UUID.randomUUID(),
-                aktorId = inntektsmeldingUtenFnr.aktorId.toString(),
+                aktoerId = inntektsmeldingUtenFnr.aktorId.toString(),
                 fnr = Fnr.genererGyldig(),
                 data = om.writeValueAsString(inntektsmeldingUtenFnr),
             )

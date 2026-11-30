@@ -17,21 +17,22 @@ import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
 import no.nav.syfo.domain.inntektsmelding.SpinnInntektEndringAarsak
 import org.slf4j.LoggerFactory
 import java.util.UUID
+import no.nav.inntektsmeldingkontrakt.Inntektsmelding as InntektsmeldingKontrakt
 import no.nav.syfo.domain.inntektsmelding.MottaksKanal as Kanal
 
 private val logger = LoggerFactory.getLogger("InntektsmeldingMapper")
 
 fun mapInntektsmeldingKontrakt(
-    inntektsmelding: Inntektsmelding,
-    arbeidstakerAktørId: String,
+    arbeidstakerAktoerId: String,
     arkivreferanse: String,
-    uuid: UUID,
-): no.nav.inntektsmeldingkontrakt.Inntektsmelding =
-    no.nav.inntektsmeldingkontrakt.Inntektsmelding(
-        inntektsmeldingId = uuid.toString(),
+    inntektsmeldingId: UUID,
+    inntektsmelding: Inntektsmelding,
+): InntektsmeldingKontrakt =
+    InntektsmeldingKontrakt(
+        inntektsmeldingId = inntektsmeldingId.toString(),
         vedtaksperiodeId = inntektsmelding.vedtaksperiodeId,
         arbeidstakerFnr = inntektsmelding.fnr,
-        arbeidstakerAktorId = arbeidstakerAktørId,
+        arbeidstakerAktorId = arbeidstakerAktoerId,
         virksomhetsnummer = inntektsmelding.arbeidsgiverOrgnummer,
         arbeidsgiverFnr = inntektsmelding.arbeidsgiverPrivatFnr,
         arbeidsgiverAktorId = inntektsmelding.arbeidsgiverPrivatAktørId,
@@ -54,12 +55,6 @@ fun mapInntektsmeldingKontrakt(
         innsenderTelefon = inntektsmelding.kontaktinformasjon.telefon.orEmpty(),
         naerRelasjon = inntektsmelding.nærRelasjon,
         avsenderSystem = mapAvsenderSystem(inntektsmelding.avsenderSystem),
-        // TODO: inntektEndringAarsak kan fjernes når flex og spleis bare leser inntektEndringAarsaker
-        inntektEndringAarsak =
-            inntektsmelding.rapportertInntekt
-                ?.endringAarsakerData
-                ?.firstOrNull()
-                ?.tilInntektEndringAarsak(),
         inntektEndringAarsaker =
             inntektsmelding.rapportertInntekt
                 ?.endringAarsakerData
@@ -75,7 +70,7 @@ fun mapInntektsmeldingKontrakt(
 private fun konverterArsakTilInnsending(arsakTilInnsending: String): ArsakTilInnsending =
     try {
         ArsakTilInnsending.valueOf(arsakTilInnsending)
-    } catch (e: IllegalArgumentException) {
+    } catch (_: IllegalArgumentException) {
         logger.error("Ugyldig verdi for årsakTilInnsending: $arsakTilInnsending, returnerer ${ArsakTilInnsending.Ny}")
         ArsakTilInnsending.Ny
     }

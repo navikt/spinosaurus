@@ -5,7 +5,7 @@ import java.util.UUID
 
 data class InntektsmeldingEntitet(
     val uuid: UUID,
-    var aktorId: String,
+    var aktoerId: String,
     val fnr: Fnr,
     var data: String,
 )

@@ -37,7 +37,7 @@ class InntektsmeldingRepositorySpec : WithPostgresContainer() {
                 InntektsmeldingEntitet(
                     uuid = id,
                     fnr = Fnr.genererGyldig(),
-                    aktorId = "aktorId1",
+                    aktoerId = "aktorId1",
                     data = "{}",
                 ),
                 journalpostId = "jp-uuids-$i",
@@ -96,7 +96,7 @@ class InntektsmeldingRepositorySpec : WithPostgresContainer() {
         val inntektsmelding =
             InntektsmeldingEntitet(
                 uuid = UUID.randomUUID(),
-                aktorId = "aktorId-repo-test",
+                aktoerId = "aktorId-repo-test",
                 fnr = Fnr.genererGyldig(),
                 data = mapper.writeValueAsString(im),
             )

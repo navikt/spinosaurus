@@ -9,7 +9,8 @@ import java.time.LocalDate
  **/
 
 data class RapportertInntekt(
-    val endringAarsakData: SpinnInntektEndringAarsak? = null,
+    @Deprecated("Bruk 'endringAarsakerData'. Beholdes for å støtte gamle databaserader.")
+    private val endringAarsakData: SpinnInntektEndringAarsak? = null,
     val endringAarsakerData: List<SpinnInntektEndringAarsak> = listOfNotNull(endringAarsakData),
 )
 

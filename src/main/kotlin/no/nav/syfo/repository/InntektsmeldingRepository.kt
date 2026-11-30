@@ -26,7 +26,7 @@ class InntektsmeldingRepository(
         ds.connection.use {
             val ps = it.prepareStatement(insertStatement)
             ps.setString(1, inntektsmelding.uuid.toString())
-            ps.setString(2, inntektsmelding.aktorId)
+            ps.setString(2, inntektsmelding.aktoerId)
             ps.setString(3, orgnr)
             ps.setString(4, journalpostId)
             ps.setTimestamp(5, Timestamp.valueOf(behandlet))
@@ -64,7 +64,7 @@ class InntektsmeldingRepository(
             returnValue.add(
                 InntektsmeldingEntitet(
                     uuid = res.getString("INNTEKTSMELDING_UUID").let(UUID::fromString),
-                    aktorId = res.getString("AKTOR_ID"),
+                    aktoerId = res.getString("AKTOR_ID"),
                     fnr = Fnr(res.getString("FNR")),
                     data = res.getString("data"),
                 ),

@@ -31,10 +31,10 @@ fun Route.syfoinntektsmelding(inntektsmeldingService: InntektsmeldingService) {
 
                 val mappedInntektsmelding =
                     mapInntektsmeldingKontrakt(
-                        inntektsmelding,
-                        dto.aktorId,
-                        inntektsmelding.arkivRefereranse,
-                        dto.uuid,
+                        arbeidstakerAktoerId = dto.aktoerId,
+                        arkivreferanse = inntektsmelding.arkivRefereranse,
+                        inntektsmeldingId = dto.uuid,
+                        inntektsmelding = inntektsmelding,
                     )
 
                 logger().debug("Henter inntektsmelding med arkivreferanse: ${inntektsmelding.arkivRefereranse}")

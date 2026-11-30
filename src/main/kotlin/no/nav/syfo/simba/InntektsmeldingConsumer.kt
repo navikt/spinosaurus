@@ -95,7 +95,7 @@ class InntektsmeldingConsumer(
         journalpostId: String,
         inntektsmeldingFraSimba: Inntektsmelding,
     ) {
-        val aktorId = hentAktoerIdFraPdl(inntektsmeldingFraSimba.sykmeldt.fnr.verdi)
+        val aktoerId = hentAktoerIdFraPdl(inntektsmeldingFraSimba.sykmeldt.fnr.verdi)
         val arkivReferanse = "im_$journalpostId"
         val timeout =
             if (inntektsmeldingFraSimba.skalSendesTilSpleis()) {
@@ -104,11 +104,11 @@ class InntektsmeldingConsumer(
                 LocalDateTime.now() // opprett oppgave umiddelbart
             }
 
-        val inntektsmelding = mapInntektsmelding(arkivReferanse, aktorId, inntektsmeldingFraSimba)
+        val inntektsmelding = mapInntektsmelding(arkivReferanse, aktoerId, inntektsmeldingFraSimba)
 
         inntektsmeldingService.lagreBehandling(
             inntektsmeldingFraSimba,
-            aktorId,
+            aktoerId,
             journalpostId,
             InntektsmeldingJsonMapper.toJson(inntektsmelding),
         )
@@ -116,7 +116,7 @@ class InntektsmeldingConsumer(
         utsattOppgaveService.opprett(
             UtsattOppgaveEntitet(
                 fnr = inntektsmeldingFraSimba.sykmeldt.fnr.verdi,
-                aktørId = aktorId,
+                aktørId = aktoerId,
                 journalpostId = journalpostId,
                 arkivreferanse = arkivReferanse,
                 inntektsmeldingId = inntektsmeldingFraSimba.id.toString(),
@@ -131,10 +131,10 @@ class InntektsmeldingConsumer(
 
         val mappedInntektsmelding =
             mapInntektsmeldingKontrakt(
-                inntektsmelding,
-                aktorId,
-                arkivReferanse,
-                inntektsmeldingFraSimba.id,
+                arbeidstakerAktoerId = aktoerId,
+                arkivreferanse = arkivReferanse,
+                inntektsmeldingId = inntektsmeldingFraSimba.id,
+                inntektsmelding = inntektsmelding,
             )
 
         inntektsmeldingAivenProducer.sendTilTopicForBruker(mappedInntektsmelding)

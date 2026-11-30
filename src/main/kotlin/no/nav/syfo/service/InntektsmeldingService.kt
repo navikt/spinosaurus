@@ -15,14 +15,14 @@ class InntektsmeldingService(
 
     fun lagreBehandling(
         inntektsmeldingFraSimba: InntektsmeldingFraSimba,
-        aktorId: String,
+        aktoerId: String,
         journalpostId: String,
         inntektsmeldingJson: String,
     ) {
         val dto =
             InntektsmeldingEntitet(
                 uuid = inntektsmeldingFraSimba.id,
-                aktorId = aktorId,
+                aktoerId = aktoerId,
                 fnr = inntektsmeldingFraSimba.sykmeldt.fnr,
                 data = inntektsmeldingJson,
             )
