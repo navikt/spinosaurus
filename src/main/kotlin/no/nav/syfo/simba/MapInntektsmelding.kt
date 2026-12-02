@@ -39,7 +39,7 @@ object Avsender {
 
 fun mapInntektsmelding(
     arkivreferanse: String,
-    aktorId: String,
+    aktoerId: String,
     im: InntektsmeldingV1,
 ): Inntektsmelding {
     val avsenderSystemNavn =
@@ -57,7 +57,7 @@ fun mapInntektsmelding(
 
     return Inntektsmelding(
         arkivRefereranse = arkivreferanse,
-        aktorId = aktorId,
+        aktorId = aktoerId,
         avsenderSystem = AvsenderSystem(avsenderSystemNavn, im.type.avsenderSystem.versjon),
         vedtaksperiodeId = im.vedtaksperiodeId,
         fnr = im.sykmeldt.fnr.verdi,
@@ -106,15 +106,10 @@ private fun NaturalytelseV1.tilNaturalytelse(): OpphoerAvNaturalytelse =
         beloepPrMnd = verdiBeloep.toBigDecimal(),
     )
 
-private fun Inntekt.tilRapportertInntekt(): RapportertInntekt {
-    val spinnEndringAarsaker = endringAarsaker.map { it.tilSpinnInntektEndringAarsak() }
-    val spinnEndringAarsak = spinnEndringAarsaker.firstOrNull()
-
-    return RapportertInntekt(
-        endringAarsakData = spinnEndringAarsak,
-        endringAarsakerData = spinnEndringAarsaker,
+private fun Inntekt.tilRapportertInntekt(): RapportertInntekt =
+    RapportertInntekt(
+        endringAarsakerData = endringAarsaker.map { it.tilSpinnInntektEndringAarsak() },
     )
-}
 
 private fun RefusjonV1?.tilRefusjon(): Refusjon =
     Refusjon(

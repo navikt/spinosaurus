@@ -31,7 +31,7 @@ class HentRefusjonskravTest {
         val entitet =
             InntektsmeldingEntitet(
                 uuid = kjentId,
-                aktorId = "aktor",
+                aktoerId = "aktor",
                 fnr = Fnr.genererGyldig(),
                 data = objectMapper.writeValueAsString(im),
             )
@@ -49,7 +49,7 @@ class HentRefusjonskravTest {
         val entitet =
             InntektsmeldingEntitet(
                 uuid = kjentId,
-                aktorId = "aktor",
+                aktoerId = "aktor",
                 fnr = Fnr.genererGyldig(),
                 data = objectMapper.writeValueAsString(im),
             )

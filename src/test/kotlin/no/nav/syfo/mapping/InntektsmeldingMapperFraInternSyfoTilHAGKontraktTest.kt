@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
+import no.nav.inntektsmeldingkontrakt.Inntektsmelding as InntektsmeldingKontrakt
 
 class InntektsmeldingMapperFraInternSyfoTilHAGKontraktTest {
     @Test
@@ -53,7 +54,6 @@ class InntektsmeldingMapperFraInternSyfoTilHAGKontraktTest {
                 avsenderSystem = AvsenderSystem("NAV_NO", "1.0"),
                 rapportertInntekt =
                     RapportertInntekt(
-                        endringAarsakData = null,
                         endringAarsakerData = listOf(inntektEndringAarsak),
                     ),
             )
@@ -65,10 +65,6 @@ class InntektsmeldingMapperFraInternSyfoTilHAGKontraktTest {
         assertEquals(begrunnelse, inntektsmelding.begrunnelseForReduksjonEllerIkkeUtbetalt)
         assertEquals(innsenderNavn, inntektsmelding.innsenderFulltNavn)
         assertEquals(innsenderTelefon, inntektsmelding.innsenderTelefon)
-        assertEquals("Ferie", inntektsmelding.inntektEndringAarsak?.aarsak)
-        assertEquals(1, inntektsmelding.inntektEndringAarsak?.perioder?.size)
-        assertNull(inntektsmelding.inntektEndringAarsak?.gjelderFra)
-        assertNull(inntektsmelding.inntektEndringAarsak?.bleKjent)
         assertEquals(1, inntektsmelding.inntektEndringAarsaker?.size)
         assertEquals(
             inntektEndringAarsak.perioder.toString(),
@@ -158,18 +154,15 @@ class InntektsmeldingMapperFraInternSyfoTilHAGKontraktTest {
     }
 }
 
-fun mapImKontrakt(inntektsmelding: Inntektsmelding) =
+private fun mapImKontrakt(inntektsmelding: Inntektsmelding): InntektsmeldingKontrakt =
     mapInntektsmeldingKontrakt(
+        arbeidstakerAktoerId = "123",
+        arkivreferanse = "arkivref123",
+        inntektsmeldingId = UUID.randomUUID(),
         inntektsmelding = inntektsmelding,
-        arbeidstakerAktørId = MockData.AKTOER_ID,
-        arkivreferanse = MockData.ARKIVREFERANSE,
-        uuid = MockData.uuid,
     )
 
-object MockData {
-    const val AKTOER_ID = "123"
-    const val ARKIVREFERANSE = "arkivref123"
-    val uuid: UUID = UUID.randomUUID()
+private object MockData {
     val avsenderAltinn = AvsenderSystem("AltinnPortal", "1.0")
     val avsenderNavPortal = AvsenderSystem("NAV_PORTAL", "1.0")
     val avsenderTigerSys = AvsenderSystem("Tigersys", "3.0")
