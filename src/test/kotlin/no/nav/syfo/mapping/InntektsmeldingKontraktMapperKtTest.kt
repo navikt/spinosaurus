@@ -1,98 +1,59 @@
 package no.nav.syfo.mapping
 
-import no.nav.helsearbeidsgiver.utils.test.wrapper.genererGyldig
-import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
+import no.nav.helsearbeidsgiver.utils.json.fromJson
+import no.nav.helsearbeidsgiver.utils.test.date.april
+import no.nav.helsearbeidsgiver.utils.test.date.mars
+import no.nav.helsearbeidsgiver.utils.test.json.removeJsonWhitespace
 import no.nav.inntektsmeldingkontrakt.Arbeidsgivertype
-import no.nav.syfo.FØRSTE_FEBRUAR
-import no.nav.syfo.FØRSTE_JANUAR
 import no.nav.syfo.domain.inntektsmelding.RapportertInntekt
-import no.nav.syfo.dto.InntektsmeldingEntitet
-import no.nav.syfo.grunnleggendeInntektsmelding
-import no.nav.syfo.util.InntektsmeldingJsonMapper
-import no.nav.syfo.util.customObjectMapper
+import no.nav.syfo.mockInntektsmeldingSpino
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
-import java.util.UUID
 
 class InntektsmeldingKontraktMapperKtTest {
-    val om = customObjectMapper()
-
     @Test
-    fun toInntektsmelding() {
-        val dto =
-            InntektsmeldingEntitet(
-                uuid = UUID.randomUUID(),
-                aktoerId = grunnleggendeInntektsmelding.aktorId.toString(),
-                fnr = Fnr.genererGyldig(),
-                data = om.writeValueAsString(grunnleggendeInntektsmelding),
-            )
-        val i = InntektsmeldingJsonMapper.fromJson(dto.data, dto.fnr)
-        assertThat(i.arbeidsgiverOrgnummer).isEqualTo("1234")
-        assertThat(i.fnr).isEqualTo(dto.fnr.verdi)
-        assertThat(i.aktorId).isEqualTo("aktorId")
-        assertThat(i.arbeidsgiverperioder.size).isEqualTo(1)
-    }
+    fun skal_mappe_perioder() {
+        val agp = mapArbeidsgiverperioder(mockInntektsmeldingSpino())
+        assertThat(agp.size).isEqualTo(2)
 
-    @Test
-    fun `toInntektsmelding oppdaterer manglende fnr`() {
-        val inntektsmeldingUtenFnr =
-            grunnleggendeInntektsmelding.copy(
-                fnr = "",
-            )
-        val dto =
-            InntektsmeldingEntitet(
-                uuid = UUID.randomUUID(),
-                aktoerId = inntektsmeldingUtenFnr.aktorId.toString(),
-                fnr = Fnr.genererGyldig(),
-                data = om.writeValueAsString(inntektsmeldingUtenFnr),
-            )
-        val i = InntektsmeldingJsonMapper.fromJson(dto.data, dto.fnr)
-        assertThat(i.arbeidsgiverOrgnummer).isEqualTo("1234")
-        assertThat(i.fnr).isEqualTo(dto.fnr.verdi)
-        assertThat(i.aktorId).isEqualTo("aktorId")
-        assertThat(i.arbeidsgiverperioder.size).isEqualTo(1)
-    }
-
-    @Test
-    fun skal_mappe_enkel_periode() {
-        val mappedePerioder = mapArbeidsgiverperioder(grunnleggendeInntektsmelding)
-        assertThat(mappedePerioder.size).isEqualTo(1)
-        assertThat(mappedePerioder[0].fom).isEqualTo(FØRSTE_JANUAR)
-        assertThat(mappedePerioder[0].tom).isEqualTo(FØRSTE_FEBRUAR)
+        assertThat(agp[0].fom).isEqualTo(29.mars)
+        assertThat(agp[0].tom).isEqualTo(2.april)
+        assertThat(agp[1].fom).isEqualTo(6.april)
+        assertThat(agp[1].tom).isEqualTo(16.april)
     }
 
     @Test
     fun skal_finne_arbeidsgivertype_virksomhet() {
-        assertThat(mapArbeidsgivertype(grunnleggendeInntektsmelding)).isEqualTo(Arbeidsgivertype.VIRKSOMHET)
+        assertThat(mapArbeidsgivertype(mockInntektsmeldingSpino())).isEqualTo(Arbeidsgivertype.VIRKSOMHET)
     }
 
     @Test
     fun skal_finne_arbeidsgivertype_privat() {
         assertThat(
             mapArbeidsgivertype(
-                grunnleggendeInntektsmelding.copy(arbeidsgiverOrgnummer = null, arbeidsgiverPrivatFnr = "00"),
+                mockInntektsmeldingSpino().copy(arbeidsgiverOrgnummer = null, arbeidsgiverPrivatFnr = "00"),
             ),
         ).isEqualTo(Arbeidsgivertype.PRIVAT)
     }
 
     @Test
     fun `RapportertInntekt med endringAarsakerData blir deserialisert riktig `() {
-        val rapportertInntektJson =
+        val rapportertInntekt =
             """
             {
-                "bekreftet": true,
-                "endringAarsak": null,
-                "beregnetInntekt": 49000.0,
-                "manueltKorrigert": true,
-                "endringAarsakerData": [{
-                    "aarsak": "NyStillingsprosent",
-                    "bleKjent": null,
-                    "perioder": null,
-                    "gjelderFra": "2024-11-01"
-                  }]
-              }
-            """.trimIndent()
-        val rapportertInntekt = om.readValue(rapportertInntektJson, RapportertInntekt::class.java)
+                "endringAarsakData": null,
+                "endringAarsakerData": [
+                    {
+                        "aarsak": "NyStillingsprosent",
+                        "bleKjent": null,
+                        "perioder": null,
+                        "gjelderFra": "2024-11-01"
+                    }
+                ]
+            }
+            """.removeJsonWhitespace()
+                .fromJson(RapportertInntekt.serializer())
+
         assertThat(rapportertInntekt.endringAarsakerData).isNotEmpty()
         assertThat(rapportertInntekt.endringAarsakerData.first().aarsak).isEqualTo("NyStillingsprosent")
         assertThat(rapportertInntekt.endringAarsakerData.first().gjelderFra).isEqualTo("2024-11-01")

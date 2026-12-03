@@ -27,24 +27,17 @@ class MapInntektEndringAarsakFraSimbaTest {
         @JvmStatic
         fun inntektEndringerProvider(): List<Pair<SpinnInntektEndringAarsak, InntektEndringAarsak>> {
             val perioder = listOf(1.januar til 31.januar)
-            val spinnPerioder =
-                perioder.map {
-                    no.nav.syfo.domain.Periode(
-                        fom = it.fom,
-                        tom = it.tom,
-                    )
-                }
             return listOf(
                 SpinnInntektEndringAarsak("Bonus") to Bonus,
                 SpinnInntektEndringAarsak("Feilregistrert") to Feilregistrert,
-                SpinnInntektEndringAarsak("Ferie", perioder = spinnPerioder) to Ferie(ferier = perioder),
+                SpinnInntektEndringAarsak("Ferie", perioder = perioder) to Ferie(perioder),
                 SpinnInntektEndringAarsak("Ferietrekk") to Ferietrekk,
                 SpinnInntektEndringAarsak("Nyansatt") to Nyansatt,
                 SpinnInntektEndringAarsak("NyStilling", gjelderFra = 1.januar) to NyStilling(gjelderFra = 1.januar),
                 SpinnInntektEndringAarsak("NyStillingsprosent", gjelderFra = 1.januar) to NyStillingsprosent(gjelderFra = 1.januar),
-                SpinnInntektEndringAarsak("Permisjon", perioder = spinnPerioder) to Permisjon(permisjoner = perioder),
-                SpinnInntektEndringAarsak("Permittering", perioder = spinnPerioder) to Permittering(permitteringer = perioder),
-                SpinnInntektEndringAarsak("Sykefravaer", perioder = spinnPerioder) to Sykefravaer(sykefravaer = perioder),
+                SpinnInntektEndringAarsak("Permisjon", perioder = perioder) to Permisjon(perioder),
+                SpinnInntektEndringAarsak("Permittering", perioder = perioder) to Permittering(perioder),
+                SpinnInntektEndringAarsak("Sykefravaer", perioder = perioder) to Sykefravaer(perioder),
                 SpinnInntektEndringAarsak(
                     "Tariffendring",
                     gjelderFra = 1.januar,

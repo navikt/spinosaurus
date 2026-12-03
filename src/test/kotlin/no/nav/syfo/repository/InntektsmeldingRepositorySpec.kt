@@ -1,22 +1,16 @@
 package no.nav.syfo.repository
 
+import io.kotest.matchers.string.shouldContain
+import no.nav.helsearbeidsgiver.utils.json.toJson
 import no.nav.helsearbeidsgiver.utils.test.wrapper.genererGyldig
 import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
-import no.nav.inntektsmelding.kontrakt.serde.JacksonJsonConfig
-import no.nav.syfo.domain.Periode
-import no.nav.syfo.domain.inntektsmelding.EndringIRefusjon
-import no.nav.syfo.domain.inntektsmelding.GjenopptakelseNaturalytelse
 import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
-import no.nav.syfo.domain.inntektsmelding.Naturalytelse
-import no.nav.syfo.domain.inntektsmelding.OpphoerAvNaturalytelse
-import no.nav.syfo.domain.inntektsmelding.Refusjon
 import no.nav.syfo.dto.InntektsmeldingEntitet
+import no.nav.syfo.mockInntektsmeldingSpino
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import java.math.BigDecimal
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -52,74 +46,35 @@ class InntektsmeldingRepositorySpec : WithPostgresContainer() {
 
     @Test
     fun lagre_inntektsmelding_som_json() {
-        val im =
-            Inntektsmelding(
-                fnr = "fnr-123",
-                arbeidsgiverOrgnummer = "arb-org-123",
-                arbeidsgiverPrivatFnr = "arb-priv-123",
-                arbeidsgiverPrivatAktørId = "arb-priv-aktør-123",
-                arsakTilInnsending = "Ingen årsak",
-                arbeidsgiverperioder =
-                    listOf(
-                        Periode(fom = LocalDate.of(2011, 11, 1), tom = LocalDate.of(2012, 12, 2)),
-                        Periode(fom = LocalDate.of(2013, 3, 3), tom = LocalDate.of(2014, 4, 4)),
-                    ),
-                beregnetInntekt = BigDecimal(999999999999),
-                refusjon = Refusjon(BigDecimal(333333333333), LocalDate.of(2020, 2, 20)),
-                endringerIRefusjon =
-                    listOf(
-                        EndringIRefusjon(LocalDate.of(2015, 5, 5), BigDecimal(555555555555)),
-                        EndringIRefusjon(LocalDate.of(2016, 6, 6), BigDecimal(666666666666)),
-                    ),
-                opphørAvNaturalYtelse =
-                    listOf(
-                        OpphoerAvNaturalytelse(Naturalytelse.BIL, LocalDate.of(2015, 5, 5), BigDecimal(555555555555)),
-                        OpphoerAvNaturalytelse(Naturalytelse.TILSKUDDBARNEHAGEPLASS, LocalDate.of(2016, 6, 6), BigDecimal(666666666666)),
-                    ),
-                gjenopptakelserNaturalYtelse =
-                    listOf(
-                        GjenopptakelseNaturalytelse(Naturalytelse.BOLIG, LocalDate.of(2011, 1, 1), BigDecimal(111111111111)),
-                        GjenopptakelseNaturalytelse(Naturalytelse.KOSTDAGER, LocalDate.of(2012, 2, 2), BigDecimal(222222222222)),
-                    ),
-                arkivRefereranse = "ar-123",
-                feriePerioder =
-                    listOf(
-                        Periode(fom = LocalDate.of(2017, 7, 7), tom = LocalDate.of(2018, 8, 8)),
-                        Periode(fom = LocalDate.of(2019, 9, 9), tom = LocalDate.of(2020, 12, 20)),
-                    ),
-                førsteFraværsdag = LocalDate.of(2010, 2, 10),
-                mottattDato = LocalDateTime.of(2010, 5, 4, 3, 2, 1),
-                aktorId = "aktør-123",
-                begrunnelseRedusert = "Grunn til reduksjon",
-            )
-        val mapper = JacksonJsonConfig.opprettObjectMapper()
-        val inntektsmelding =
+        val im = mockInntektsmeldingSpino()
+        val imEntitet =
             InntektsmeldingEntitet(
                 uuid = UUID.randomUUID(),
-                aktoerId = "aktorId-repo-test",
                 fnr = Fnr.genererGyldig(),
-                data = mapper.writeValueAsString(im),
+                aktoerId = "aktorId-repo-test",
+                data = im.toJson(Inntektsmelding.serializer()).toString(),
             )
         repository.lagreInntektsmelding(
-            inntektsmelding,
+            imEntitet,
             journalpostId = "journalpostId",
             behandlet = LocalDateTime.now(),
             orgnr = "orgnr",
         )
 
-        val i = repository.findById(inntektsmelding.uuid)!!
+        val i = repository.findByIds(setOf(imEntitet.uuid)).first()
 
-        val data = mapper.readTree(i.data)
-
-        assertThat(data.get("fnr").asText()).isEqualTo("fnr-123")
-        assertThat(data.get("aktorId").asText()).isEqualTo("aktør-123")
-        assertThat(data.get("refusjon").get("beloepPrMnd").asText()).isEqualTo("333333333333")
-        assertThat(data.get("refusjon").get("opphoersdato").asText()).isEqualTo("2020-02-20")
-        assertThat(data.get("begrunnelseRedusert").asText()).isEqualTo("Grunn til reduksjon")
-        assertThat(data.get("mottattDato").asText()).isEqualTo("2010-05-04T03:02:01")
-        assertThat(data.get("arkivRefereranse").asText()).isEqualTo("ar-123")
-        assertThat(data.get("førsteFraværsdag").asText()).isEqualTo("2010-02-10")
-        assertThat(data.get("arsakTilInnsending").asText()).isEqualTo("Ingen årsak")
+        listOf(
+            "\"fnr\": \"${im.fnr}\"",
+            "\"aktorId\": \"aktør-123\"",
+            "\"arkivRefereranse\": \"ar-123\"",
+            "\"mottattDato\": \"2018-05-04T12:13:14\"",
+            "\"arsakTilInnsending\": \"Ingen årsak\"",
+            "\"begrunnelseRedusert\": \"Grunn til reduksjon\"",
+            "\"inntektsdato\": \"2018-04-06\"",
+            """"refusjon": {"beloepPrMnd": 23000.0, "opphoersdato": null}""",
+        ).forEach { jsonFelt ->
+            i.data shouldContain jsonFelt
+        }
     }
 
     fun deleteAll() {

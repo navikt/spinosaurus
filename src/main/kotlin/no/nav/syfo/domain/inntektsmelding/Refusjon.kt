@@ -1,9 +1,17 @@
+@file:UseSerializers(LocalDateSerializer::class)
+
 package no.nav.syfo.domain.inntektsmelding
 
-import java.math.BigDecimal
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import no.nav.helsearbeidsgiver.utils.json.serializer.LocalDateSerializer
 import java.time.LocalDate
 
+@Serializable
 data class Refusjon(
-    val beloepPrMnd: BigDecimal? = null,
+    @EncodeDefault
+    val beloepPrMnd: Double? = null,
+    @EncodeDefault
     val opphoersdato: LocalDate? = null,
 )

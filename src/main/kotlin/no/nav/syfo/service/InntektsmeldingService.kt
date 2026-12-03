@@ -40,7 +40,7 @@ class InntektsmeldingService(
             .findByIds(inntektsmeldingIder)
             .associateBy { it.uuid }
             .map {
-                val inntektsmelding = InntektsmeldingJsonMapper.fromJson(it.value.data, it.value.fnr)
+                val inntektsmelding = InntektsmeldingJsonMapper.fromJson(it.value.data, it.value.fnr, it.value.aktoerId)
 
                 InntektsmeldingRefusjonskrav(
                     inntektsmeldingId = it.key,

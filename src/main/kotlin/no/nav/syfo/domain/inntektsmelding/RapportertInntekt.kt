@@ -1,22 +1,29 @@
+@file:UseSerializers(LocalDateSerializer::class)
+
 package no.nav.syfo.domain.inntektsmelding
 
-import no.nav.syfo.domain.Periode
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Periode
+import no.nav.helsearbeidsgiver.utils.json.serializer.LocalDateSerializer
 import java.time.LocalDate
 
-/**
- * Basert på Inntekt fra Simba
- * @see no.nav.helsearbeidsgiver.domene.inntektsmelding.deprecated.Inntekt
- **/
-
+@Serializable
 data class RapportertInntekt(
     @Deprecated("Bruk 'endringAarsakerData'. Beholdes for å støtte gamle databaserader.")
     private val endringAarsakData: SpinnInntektEndringAarsak? = null,
+    @EncodeDefault
     val endringAarsakerData: List<SpinnInntektEndringAarsak> = listOfNotNull(endringAarsakData),
 )
 
+@Serializable
 data class SpinnInntektEndringAarsak(
     val aarsak: String,
-    val perioder: List<Periode>? = null,
+    @EncodeDefault
     val gjelderFra: LocalDate? = null,
+    @EncodeDefault
     val bleKjent: LocalDate? = null,
+    @EncodeDefault
+    val perioder: List<Periode>? = emptyList(),
 )

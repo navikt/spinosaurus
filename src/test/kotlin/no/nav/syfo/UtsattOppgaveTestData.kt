@@ -5,7 +5,6 @@ import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
 import no.nav.syfo.dto.InntektsmeldingEntitet
 import no.nav.syfo.dto.Tilstand
 import no.nav.syfo.dto.UtsattOppgaveEntitet
-import no.nav.syfo.repository.buildIM
 import no.nav.syfo.util.InntektsmeldingJsonMapper
 import java.time.LocalDateTime
 import java.util.UUID
@@ -37,10 +36,10 @@ object UtsattOppgaveTestData {
             uuid = UUID.randomUUID(),
             aktoerId = "aktoerid-123",
             fnr = Fnr.genererGyldig(),
-            data = InntektsmeldingJsonMapper.toJson(buildIM()),
+            data = InntektsmeldingJsonMapper.toJson(mockInntektsmeldingSpino()),
         )
     val inntektsmeldingEntitetIkkeFravaer =
         inntektsmeldingEntitet.copy(
-            data = InntektsmeldingJsonMapper.toJson(buildIM().copy(begrunnelseRedusert = "IkkeFravaer")),
+            data = InntektsmeldingJsonMapper.toJson(mockInntektsmeldingSpino().copy(begrunnelseRedusert = "IkkeFravaer")),
         )
 }

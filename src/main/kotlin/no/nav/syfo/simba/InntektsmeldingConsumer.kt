@@ -1,21 +1,21 @@
 package no.nav.syfo.simba
 
 import kotlinx.coroutines.runBlocking
-import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Inntektsmelding
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.JournalfoertInntektsmelding
 import no.nav.helsearbeidsgiver.pdl.PdlClient
 import no.nav.helsearbeidsgiver.utils.json.fromJson
 import no.nav.helsearbeidsgiver.utils.json.parseJson
+import no.nav.helsearbeidsgiver.utils.json.toJson
 import no.nav.helsearbeidsgiver.utils.json.toPretty
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
 import no.nav.syfo.behandling.FantIkkeAktørException
+import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
 import no.nav.syfo.dto.Tilstand
 import no.nav.syfo.dto.UtsattOppgaveEntitet
 import no.nav.syfo.mapping.mapInntektsmeldingKontrakt
 import no.nav.syfo.producer.InntektsmeldingAivenProducer
 import no.nav.syfo.service.InntektsmeldingService
-import no.nav.syfo.util.InntektsmeldingJsonMapper
 import no.nav.syfo.util.LivenessComponent
 import no.nav.syfo.util.ReadynessComponent
 import no.nav.syfo.utsattoppgave.UtsattOppgaveService
@@ -23,6 +23,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import java.time.Duration
 import java.time.LocalDateTime
+import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Inntektsmelding as InntektsmeldingSimba
 
 const val OPPRETT_OPPGAVE_FORSINKELSE = 48L
 
@@ -93,7 +94,7 @@ class InntektsmeldingConsumer(
 
     fun behandle(
         journalpostId: String,
-        inntektsmeldingFraSimba: Inntektsmelding,
+        inntektsmeldingFraSimba: InntektsmeldingSimba,
     ) {
         val aktoerId = hentAktoerIdFraPdl(inntektsmeldingFraSimba.sykmeldt.fnr.verdi)
         val arkivReferanse = "im_$journalpostId"
@@ -107,10 +108,10 @@ class InntektsmeldingConsumer(
         val inntektsmelding = mapInntektsmelding(arkivReferanse, aktoerId, inntektsmeldingFraSimba)
 
         inntektsmeldingService.lagreBehandling(
-            inntektsmeldingFraSimba,
-            aktoerId,
-            journalpostId,
-            InntektsmeldingJsonMapper.toJson(inntektsmelding),
+            inntektsmeldingFraSimba = inntektsmeldingFraSimba,
+            aktoerId = aktoerId,
+            journalpostId = journalpostId,
+            inntektsmeldingJson = inntektsmelding.toJson(Inntektsmelding.serializer()).toString(),
         )
 
         utsattOppgaveService.opprett(

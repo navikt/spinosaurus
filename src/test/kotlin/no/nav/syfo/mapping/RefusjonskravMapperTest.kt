@@ -6,7 +6,6 @@ import no.nav.syfo.domain.inntektsmelding.Refusjon
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
-import java.math.BigDecimal
 import java.time.LocalDate
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Refusjon as Refusjonskrav
 
@@ -15,7 +14,7 @@ class RefusjonskravMapperTest {
     fun `kun beloep gir tom endringsliste`() {
         val resultat =
             tilRefusjonskrav(
-                refusjon = Refusjon(beloepPrMnd = BigDecimal(1000), opphoersdato = null),
+                refusjon = Refusjon(beloepPrMnd = 1000.0, opphoersdato = null),
                 endringerIRefusjon = emptyList(),
                 inntektsmeldingId = "id",
             )
@@ -23,16 +22,14 @@ class RefusjonskravMapperTest {
     }
 
     @Test
-    fun `endringer sorteres paa startdato og ugyldige hoppes over`() {
+    fun `endringer sorteres paa startdato`() {
         val resultat =
             tilRefusjonskrav(
-                refusjon = Refusjon(BigDecimal(1000), null),
+                refusjon = Refusjon(1000.0, null),
                 endringerIRefusjon =
                     listOf(
-                        EndringIRefusjon(LocalDate.of(2024, 3, 1), BigDecimal(300)),
-                        EndringIRefusjon(null, BigDecimal(999)),
-                        EndringIRefusjon(LocalDate.of(2024, 2, 1), BigDecimal(200)),
-                        EndringIRefusjon(LocalDate.of(2024, 4, 1), null),
+                        EndringIRefusjon(300.0, LocalDate.of(2024, 3, 1)),
+                        EndringIRefusjon(200.0, LocalDate.of(2024, 2, 1)),
                     ),
                 inntektsmeldingId = "id",
             )
@@ -49,8 +46,8 @@ class RefusjonskravMapperTest {
     fun `opphoersdato blir endring med beloep 0`() {
         val resultat =
             tilRefusjonskrav(
-                refusjon = Refusjon(BigDecimal(1000), LocalDate.of(2024, 5, 1)),
-                endringerIRefusjon = listOf(EndringIRefusjon(LocalDate.of(2024, 2, 1), BigDecimal(200))),
+                refusjon = Refusjon(1000.0, LocalDate.of(2024, 5, 1)),
+                endringerIRefusjon = listOf(EndringIRefusjon(200.0, LocalDate.of(2024, 2, 1))),
                 inntektsmeldingId = "id",
             )
         assertEquals(
@@ -67,8 +64,8 @@ class RefusjonskravMapperTest {
         val dato = LocalDate.of(2024, 5, 1)
         val resultat =
             tilRefusjonskrav(
-                refusjon = Refusjon(BigDecimal(1000), dato),
-                endringerIRefusjon = listOf(EndringIRefusjon(dato, BigDecimal(200))),
+                refusjon = Refusjon(1000.0, dato),
+                endringerIRefusjon = listOf(EndringIRefusjon(200.0, dato)),
                 inntektsmeldingId = "id",
             )
         assertEquals(listOf(RefusjonEndring(200.0, dato)), resultat?.endringer)
@@ -91,7 +88,7 @@ class RefusjonskravMapperTest {
         val resultat =
             tilRefusjonskrav(
                 refusjon = Refusjon(null, LocalDate.of(2024, 5, 1)),
-                endringerIRefusjon = listOf(EndringIRefusjon(LocalDate.of(2024, 2, 1), BigDecimal(200))),
+                endringerIRefusjon = listOf(EndringIRefusjon(200.0, LocalDate.of(2024, 2, 1))),
                 inntektsmeldingId = "id",
             )
         assertNull(resultat)
