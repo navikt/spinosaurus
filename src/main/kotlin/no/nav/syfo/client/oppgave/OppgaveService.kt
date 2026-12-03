@@ -13,6 +13,7 @@ import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
 import no.nav.syfo.behandling.HentOppgaveException
 import no.nav.syfo.behandling.OpprettOppgaveException
 import no.nav.syfo.domain.OppgaveResultat
+import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
 import no.nav.syfo.util.Metrikk
 import no.nav.syfo.utsattoppgave.BehandlingsKategori
 import java.time.DayOfWeek
@@ -61,7 +62,7 @@ class OppgaveService(
         journalpostId: String,
         aktoerId: String,
         behandlingsKategori: BehandlingsKategori,
-        oppgaveBeskrivelse: String,
+        inntektsmelding: Inntektsmelding,
     ): OppgaveResultat {
         val eksisterendeOppgave = hentHvisOppgaveFinnes(journalpostId)
         Metrikk.tellOpprettOppgave(eksisterendeOppgave != null)
@@ -78,7 +79,7 @@ class OppgaveService(
                 aktoerId = aktoerId,
                 journalpostId = journalpostId,
                 behandlesAvApplikasjon = "FS22",
-                beskrivelse = oppgaveBeskrivelse,
+                beskrivelse = lagInntektsmeldingOppgaveBeskrivelse(behandlingsKategori, inntektsmelding),
                 tema = Tema.SYK,
                 oppgavetype = Oppgavetype.INNTEKTSMELDING,
                 behandlingstype = behandlingsKategori.getBehandlingsType(),

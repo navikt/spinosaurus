@@ -1,18 +1,25 @@
 package no.nav.syfo.domain.inntektsmelding
 
-import no.nav.syfo.repository.buildIM
-import org.junit.jupiter.api.Assertions.assertEquals
+import io.kotest.matchers.shouldBe
+import no.nav.syfo.mockInntektsmeldingSpino
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Test
 
 class InntektsmeldingKtTest {
     @Test
     fun `Skal være ulike`() {
-        assertNotEquals(buildIM().copy(aktorId = "abc"), buildIM().copy(aktorId = "xyz"))
+        assertNotEquals(mockInntektsmeldingSpino().copy(aktorId = "abc"), mockInntektsmeldingSpino().copy(aktorId = "xyz"))
     }
 
     @Test
     fun `Skal være like`() {
-        assertEquals(buildIM().copy(aktorId = "abc"), buildIM().copy(aktorId = "abc"))
+        val imA = mockInntektsmeldingSpino()
+        val imB =
+            mockInntektsmeldingSpino().copy(
+                fnr = imA.fnr,
+                vedtaksperiodeId = imA.vedtaksperiodeId,
+            )
+
+        imA shouldBe imB
     }
 }

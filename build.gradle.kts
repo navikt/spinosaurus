@@ -5,6 +5,7 @@ val group = "no.nav.syfo"
 plugins {
     kotlin("jvm")
     kotlin("plugin.serialization")
+    id("io.kotest")
     id("org.jmailen.kotlinter")
     id("com.github.ben-manes.versions")
     jacoco
@@ -103,6 +104,7 @@ dependencies {
     val imkontraktVersion = project.property("imkontraktVersion") as String
     val jacksonVersion = project.property("jacksonVersion") as String
     val junitJupiterVersion = project.property("junitJupiterVersion") as String
+    val kotestVersion = project.property("kotestVersion") as String
     val kotlinxCoroutinesVersion = project.property("kotlinxCoroutinesVersion") as String
     val kotlinxSerializationVersion = project.property("kotlinxSerializationVersion") as String
     val ktorVersion = project.property("ktorVersion") as String
@@ -114,8 +116,8 @@ dependencies {
     val postgresVersion = project.property("postgresVersion") as String
     val prometheusVersion = project.property("prometheusVersion") as String
     val slf4Version = project.property("slf4Version") as String
-    val tokenSupportVersion = project.property("tokenSupportVersion") as String
     val testcontainersVersion = project.property("testcontainersVersion") as String
+    val tokenSupportVersion = project.property("tokenSupportVersion") as String
 
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jdk8:$jacksonVersion")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:$jacksonVersion")
@@ -159,6 +161,8 @@ dependencies {
     runtimeOnly("ch.qos.logback:logback-classic:$logbackClassicVersion")
 
     testImplementation(testFixtures("no.nav.helsearbeidsgiver:utils:$hagUtilsVersion"))
+    testImplementation("io.kotest:kotest-assertions-core:$kotestVersion")
+    testImplementation("io.kotest:kotest-runner-junit5:$kotestVersion")
     testImplementation("io.ktor:ktor-client-mock:$ktorVersion")
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
     testImplementation("org.assertj:assertj-core:$assertJVersion")

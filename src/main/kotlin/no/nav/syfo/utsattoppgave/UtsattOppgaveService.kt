@@ -4,7 +4,6 @@ import kotlinx.coroutines.runBlocking
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
 import no.nav.syfo.client.oppgave.OppgaveService
-import no.nav.syfo.client.oppgave.lagInntektsmeldingOppgaveBeskrivelse
 import no.nav.syfo.domain.OppgaveResultat
 import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
 import no.nav.syfo.dto.Tilstand
@@ -134,7 +133,7 @@ class UtsattOppgaveService(
 fun InntektsmeldingService.hentInntektsmelding(inntektsmeldingId: String): Result<Inntektsmelding> {
     val inntektsmeldingDto = this.findById(inntektsmeldingId.let(UUID::fromString))
     return if (inntektsmeldingDto != null) {
-        Result.success(InntektsmeldingJsonMapper.fromJson(inntektsmeldingDto.data, inntektsmeldingDto.fnr))
+        Result.success(InntektsmeldingJsonMapper.fromJson(inntektsmeldingDto.data, inntektsmeldingDto.fnr, inntektsmeldingDto.aktoerId))
     } else {
         Result.failure(Exception("Fant ikke inntektsmelding for ID '$inntektsmeldingId'."))
     }
@@ -150,7 +149,7 @@ fun OppgaveService.opprettOppgaveIGosys(
             journalpostId = utsattOppgave.journalpostId,
             aktoerId = utsattOppgave.aktørId,
             behandlingsKategori = behandlingsKategori,
-            oppgaveBeskrivelse = lagInntektsmeldingOppgaveBeskrivelse(inntektsmelding, behandlingsKategori),
+            inntektsmelding = inntektsmelding,
         )
     }
 

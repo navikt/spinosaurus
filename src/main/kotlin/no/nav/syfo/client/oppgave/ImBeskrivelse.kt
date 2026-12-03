@@ -1,18 +1,18 @@
 package no.nav.syfo.client.oppgave
 
+import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Periode
 import no.nav.helsearbeidsgiver.utils.pipe.orDefault
 import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
-import no.nav.syfo.domain.tilKortFormat
-import no.nav.syfo.domain.tilNorskFormat
 import no.nav.syfo.utsattoppgave.BehandlingsKategori
-import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 fun lagInntektsmeldingOppgaveBeskrivelse(
-    inntektsmelding: Inntektsmelding,
     behandlingsKategori: BehandlingsKategori,
+    inntektsmelding: Inntektsmelding,
 ): String {
     val linjer =
         buildList {
@@ -24,26 +24,23 @@ fun lagInntektsmeldingOppgaveBeskrivelse(
             add("")
             if (inntektsmelding.inntektsdato != null) {
                 add("Inntektsdato: ${inntektsmelding.inntektsdato.tilNorskFormat()}")
-            } else if (inntektsmelding.førsteFraværsdag != null) {
-                // førsteFraværsdag koden kan slettes når ingen utsatt oppgave er av typen Altinn2 inntektsmelding
-                add("Bestemmende fraværsdag: ${inntektsmelding.førsteFraværsdag.tilNorskFormat()}")
             }
             add("Arbeidsgiverperiode: ${inntektsmelding.arbeidsgiverperioder.tilKortFormat().orDefault("Ingen")}")
 
             add("")
-            inntektsmelding.beregnetInntekt?.let { add("Beregnet månedslønn: ${it.tilNorskFormat()} kr") }
+            inntektsmelding.beregnetInntekt?.tilNorskFormat()?.let { add("Beregnet månedslønn: $it kr") }
 
             val refusjon = inntektsmelding.refusjon
             if (refusjon.beloepPrMnd != null) {
                 add("Refusjon: ${refusjon.beloepPrMnd.tilNorskFormat()} kr/mnd")
-                refusjon.opphoersdato?.let { add("Refusjon opphører: ${it.tilNorskFormat()}") }
+                refusjon.opphoersdato?.tilNorskFormat()?.let { add("Refusjon opphører: $it") }
             } else {
                 add("Ingen refusjon - utbetaling til bruker")
             }
 
             inntektsmelding.endringerIRefusjon.forEach { endring ->
-                val beloep = endring.beloep?.let { "${it.tilNorskFormat()} kr" } ?: "Ukjent beløp"
-                val dato = endring.endringsdato?.let { " fra ${it.tilNorskFormat()}" }.orEmpty()
+                val beloep = endring.beloep.tilNorskFormat().let { "$it kr" }
+                val dato = endring.endringsdato.tilNorskFormat().let { " fra $it" }
                 add("Endring i refusjon: $beloep$dato")
             }
 
@@ -52,9 +49,9 @@ fun lagInntektsmeldingOppgaveBeskrivelse(
             }
 
             inntektsmelding.opphørAvNaturalYtelse.forEach { opphoer ->
-                val ytelse = opphoer.naturalytelse?.name ?: "Naturalytelse"
-                val beloep = opphoer.beloepPrMnd?.let { " (${it.tilNorskFormat()} kr/mnd)" }.orEmpty()
-                val dato = opphoer.fom?.let { " fra ${it.tilNorskFormat()}" }.orEmpty()
+                val ytelse = opphoer.naturalytelse.name
+                val beloep = opphoer.beloepPrMnd.tilNorskFormat().let { " ($it kr/mnd)" }
+                val dato = opphoer.fom.tilNorskFormat().let { " fra $it" }
                 add("Bortfall av naturalytelse: $ytelse$beloep$dato")
             }
 
@@ -68,13 +65,25 @@ fun lagInntektsmeldingOppgaveBeskrivelse(
 }
 
 private fun Inntektsmelding.formaterRefusjonTilJaNei(): String =
-    when {
-        this.refusjon.beloepPrMnd == null -> "Nei"
-        this.refusjon.beloepPrMnd.compareTo(BigDecimal.ZERO) == 0 && this.endringerIRefusjon.isEmpty() -> "Nei"
-        this.refusjon.beloepPrMnd.compareTo(BigDecimal.ZERO) == 0 -> "Ja (0 kr)"
-        else -> "Ja"
+    when (refusjon.beloepPrMnd) {
+        null -> {
+            "Nei"
+        }
+
+        0.0 -> {
+            if (endringerIRefusjon.isEmpty()) {
+                "Nei"
+            } else {
+                "Ja (0 kr)"
+            }
+        }
+
+        else -> {
+            "Ja"
+        }
     }
 
+private val norskDatoFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 private val inntektFormat =
     DecimalFormat(
         "#,##0.00",
@@ -84,6 +93,23 @@ private val inntektFormat =
         },
     )
 
-fun BigDecimal.tilNorskFormat(): String =
-    setScale(2, RoundingMode.HALF_UP)
+private fun LocalDate.tilNorskFormat(): String = format(norskDatoFormat)
+
+private fun List<Periode>.tilKortFormat(): String? =
+    if (isEmpty()) {
+        null
+    } else {
+        val skille =
+            if (size == 1) {
+                "-"
+            } else {
+                "- [...] -"
+            }
+
+        "${first().fom.tilNorskFormat()} $skille ${last().tom.tilNorskFormat()}"
+    }
+
+private fun Double.tilNorskFormat(): String =
+    toBigDecimal()
+        .setScale(2, RoundingMode.HALF_UP)
         .let(inntektFormat::format)

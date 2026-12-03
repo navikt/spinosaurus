@@ -2,22 +2,24 @@ package no.nav.syfo.mapping
 
 import no.nav.inntektsmeldingkontrakt.Arbeidsgivertype
 import no.nav.inntektsmeldingkontrakt.ArsakTilInnsending
-import no.nav.inntektsmeldingkontrakt.AvsenderSystem
 import no.nav.inntektsmeldingkontrakt.EndringIRefusjon
 import no.nav.inntektsmeldingkontrakt.Format
 import no.nav.inntektsmeldingkontrakt.GjenopptakelseNaturalytelse
 import no.nav.inntektsmeldingkontrakt.InntektEndringAarsak
 import no.nav.inntektsmeldingkontrakt.MottaksKanal
-import no.nav.inntektsmeldingkontrakt.Naturalytelse
 import no.nav.inntektsmeldingkontrakt.OpphoerAvNaturalytelse
 import no.nav.inntektsmeldingkontrakt.Periode
 import no.nav.inntektsmeldingkontrakt.Refusjon
 import no.nav.inntektsmeldingkontrakt.Status
+import no.nav.syfo.domain.inntektsmelding.AvsenderSystem
 import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
+import no.nav.syfo.domain.inntektsmelding.Naturalytelse
 import no.nav.syfo.domain.inntektsmelding.SpinnInntektEndringAarsak
 import org.slf4j.LoggerFactory
 import java.util.UUID
+import no.nav.inntektsmeldingkontrakt.AvsenderSystem as AvsenderSystemKontrakt
 import no.nav.inntektsmeldingkontrakt.Inntektsmelding as InntektsmeldingKontrakt
+import no.nav.inntektsmeldingkontrakt.Naturalytelse as NaturalytelseKontrakt
 import no.nav.syfo.domain.inntektsmelding.MottaksKanal as Kanal
 
 private val logger = LoggerFactory.getLogger("InntektsmeldingMapper")
@@ -38,7 +40,7 @@ fun mapInntektsmeldingKontrakt(
         arbeidsgiverAktorId = inntektsmelding.arbeidsgiverPrivatAktørId,
         arbeidsgivertype = mapArbeidsgivertype(inntektsmelding),
         arbeidsgiverperioder = mapArbeidsgiverperioder(inntektsmelding),
-        beregnetInntekt = inntektsmelding.beregnetInntekt,
+        beregnetInntekt = inntektsmelding.beregnetInntekt?.toBigDecimal(),
         inntektsdato = inntektsmelding.inntektsdato,
         refusjon = mapRefusjon(inntektsmelding),
         endringIRefusjoner = mapEndringIRefusjon(inntektsmelding),
@@ -50,7 +52,7 @@ fun mapInntektsmeldingKontrakt(
         foersteFravaersdag = inntektsmelding.førsteFraværsdag,
         mottattDato = inntektsmelding.mottattDato,
         begrunnelseForReduksjonEllerIkkeUtbetalt = inntektsmelding.begrunnelseRedusert,
-        bruttoUtbetalt = inntektsmelding.bruttoUtbetalt,
+        bruttoUtbetalt = inntektsmelding.bruttoUtbetalt?.toBigDecimal(),
         innsenderFulltNavn = inntektsmelding.kontaktinformasjon.navn.orEmpty(),
         innsenderTelefon = inntektsmelding.kontaktinformasjon.telefon.orEmpty(),
         naerRelasjon = inntektsmelding.nærRelasjon,
@@ -122,39 +124,40 @@ private fun mapGjenopptakelseAvNaturalytelser(inntektsmelding: Inntektsmelding):
         GjenopptakelseNaturalytelse(
             mapNaturalytelseType(gjenopptakelse.naturalytelse),
             gjenopptakelse.fom,
-            gjenopptakelse.beloepPrMnd,
+            gjenopptakelse.beloepPrMnd.toBigDecimal(),
         )
     }
 
 private fun mapOpphørAvNaturalytelser(inntektsmelding: Inntektsmelding): List<OpphoerAvNaturalytelse> =
-    inntektsmelding.opphørAvNaturalYtelse.map { opphør ->
+    inntektsmelding.opphørAvNaturalYtelse.map { opphoer ->
         OpphoerAvNaturalytelse(
-            mapNaturalytelseType(opphør.naturalytelse),
-            opphør.fom,
-            opphør.beloepPrMnd,
+            mapNaturalytelseType(opphoer.naturalytelse),
+            opphoer.fom,
+            opphoer.beloepPrMnd.toBigDecimal(),
         )
     }
 
 private fun mapEndringIRefusjon(inntektsmelding: Inntektsmelding): List<EndringIRefusjon> =
-    inntektsmelding.endringerIRefusjon.map { endring -> EndringIRefusjon(endring.endringsdato, endring.beloep) }
+    inntektsmelding.endringerIRefusjon.map { endring -> EndringIRefusjon(endring.endringsdato, endring.beloep.toBigDecimal()) }
 
-private fun mapRefusjon(inntektsmelding: Inntektsmelding): Refusjon = Refusjon(inntektsmelding.refusjon.beloepPrMnd, inntektsmelding.refusjon.opphoersdato)
+private fun mapRefusjon(inntektsmelding: Inntektsmelding): Refusjon =
+    Refusjon(inntektsmelding.refusjon.beloepPrMnd?.toBigDecimal(), inntektsmelding.refusjon.opphoersdato)
 
-private fun mapNaturalytelseType(naturalytelseType: no.nav.syfo.domain.inntektsmelding.Naturalytelse?): Naturalytelse =
+private fun mapNaturalytelseType(naturalytelseType: Naturalytelse?): NaturalytelseKontrakt =
     naturalytelseType?.let { naturalytelse ->
-        if (Naturalytelse.entries.map { it.name }.contains(
+        if (NaturalytelseKontrakt.entries.map { it.name }.contains(
                 naturalytelse.name,
             )
         ) {
-            Naturalytelse.valueOf(naturalytelse.name)
+            NaturalytelseKontrakt.valueOf(naturalytelse.name)
         } else {
-            Naturalytelse.ANNET
+            NaturalytelseKontrakt.ANNET
         }
     }
-        ?: Naturalytelse.ANNET
+        ?: NaturalytelseKontrakt.ANNET
 
-private fun mapAvsenderSystem(avsenderSystem: no.nav.syfo.domain.inntektsmelding.AvsenderSystem): AvsenderSystem =
-    AvsenderSystem(
+private fun mapAvsenderSystem(avsenderSystem: AvsenderSystem): AvsenderSystemKontrakt =
+    AvsenderSystemKontrakt(
         navn = avsenderSystem.navn,
         versjon = avsenderSystem.versjon,
     )

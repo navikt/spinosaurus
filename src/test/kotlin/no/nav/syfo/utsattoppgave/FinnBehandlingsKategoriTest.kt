@@ -1,19 +1,23 @@
 package no.nav.syfo.utsattoppgave
 
-import no.nav.syfo.domain.inntektsmelding.AvsenderSystem
-import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
-import no.nav.syfo.domain.inntektsmelding.Kontaktinformasjon
 import no.nav.syfo.domain.inntektsmelding.Refusjon
+import no.nav.syfo.mockInntektsmeldingSpino
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
-import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.LocalDateTime
 
 class FinnBehandlingsKategoriTest {
     @Test
     fun krever_ikke_refusjon_ved_null_beløp() {
-        val inntektsmelding = mockInntektsmelding(Refusjon(beloepPrMnd = null, LocalDate.now()), BigDecimal(11000))
+        val inntektsmelding =
+            mockInntektsmeldingSpino().copy(
+                refusjon =
+                    Refusjon(
+                        beloepPrMnd = null,
+                        opphoersdato = LocalDate.now(),
+                    ),
+                beregnetInntekt = 11000.0,
+            )
         assertEquals(
             BehandlingsKategori.IKKE_REFUSJON,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = false, gjelderUtland = false),
@@ -22,7 +26,15 @@ class FinnBehandlingsKategoriTest {
 
     @Test
     fun krever_ikke_refusjon_ved_tomt_beløp() {
-        val inntektsmelding = mockInntektsmelding(Refusjon(beloepPrMnd = BigDecimal(0.2), LocalDate.now()), BigDecimal(11000))
+        val inntektsmelding =
+            mockInntektsmeldingSpino().copy(
+                refusjon =
+                    Refusjon(
+                        beloepPrMnd = 0.2,
+                        opphoersdato = LocalDate.now(),
+                    ),
+                beregnetInntekt = 11000.0,
+            )
         assertEquals(
             BehandlingsKategori.IKKE_REFUSJON,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = false, gjelderUtland = false),
@@ -31,7 +43,15 @@ class FinnBehandlingsKategoriTest {
 
     @Test
     fun krever_refusjon_med_dato() {
-        val inntektsmelding = mockInntektsmelding(Refusjon(beloepPrMnd = BigDecimal(14000), LocalDate.now()), BigDecimal(11000))
+        val inntektsmelding =
+            mockInntektsmeldingSpino().copy(
+                refusjon =
+                    Refusjon(
+                        beloepPrMnd = 14000.0,
+                        opphoersdato = LocalDate.now(),
+                    ),
+                beregnetInntekt = 11000.0,
+            )
         assertEquals(
             BehandlingsKategori.REFUSJON_MED_DATO,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = false, gjelderUtland = false),
@@ -40,7 +60,15 @@ class FinnBehandlingsKategoriTest {
 
     @Test
     fun krever_refusjon_mindre_månedslønn() {
-        val inntektsmelding = mockInntektsmelding(Refusjon(beloepPrMnd = BigDecimal(10000), null), BigDecimal(11000))
+        val inntektsmelding =
+            mockInntektsmeldingSpino().copy(
+                refusjon =
+                    Refusjon(
+                        beloepPrMnd = 10000.0,
+                        opphoersdato = null,
+                    ),
+                beregnetInntekt = 11000.0,
+            )
         assertEquals(
             BehandlingsKategori.REFUSJON_LITEN_LØNN,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = false, gjelderUtland = false),
@@ -49,7 +77,15 @@ class FinnBehandlingsKategoriTest {
 
     @Test
     fun vanlig_flyt_normal_lønn() {
-        val inntektsmelding = mockInntektsmelding(Refusjon(beloepPrMnd = BigDecimal(17000), null), BigDecimal(17000))
+        val inntektsmelding =
+            mockInntektsmeldingSpino().copy(
+                refusjon =
+                    Refusjon(
+                        beloepPrMnd = 17000.0,
+                        opphoersdato = null,
+                    ),
+                beregnetInntekt = 17000.0,
+            )
         assertEquals(
             BehandlingsKategori.REFUSJON_UTEN_DATO,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = false, gjelderUtland = false),
@@ -59,10 +95,16 @@ class FinnBehandlingsKategoriTest {
     @Test
     fun bestrider_sykemelding() {
         val inntektsmelding =
-            mockInntektsmelding(
-                Refusjon(beloepPrMnd = BigDecimal(17000), null),
-                BigDecimal(17000),
-            ).copy(begrunnelseRedusert = "BetvilerArbeidsufoerhet")
+            mockInntektsmeldingSpino()
+                .copy(
+                    refusjon =
+                        Refusjon(
+                            beloepPrMnd = 17000.0,
+                            opphoersdato = null,
+                        ),
+                    beregnetInntekt = 17000.0,
+                    begrunnelseRedusert = "BetvilerArbeidsufoerhet",
+                )
         assertEquals(
             BehandlingsKategori.BESTRIDER_SYKEMELDING,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = false, gjelderUtland = false),
@@ -71,7 +113,15 @@ class FinnBehandlingsKategoriTest {
 
     @Test
     fun speil_relatert() {
-        val inntektsmelding = mockInntektsmelding(Refusjon(beloepPrMnd = BigDecimal(17000), null), BigDecimal(17000))
+        val inntektsmelding =
+            mockInntektsmeldingSpino().copy(
+                refusjon =
+                    Refusjon(
+                        beloepPrMnd = 17000.0,
+                        opphoersdato = null,
+                    ),
+                beregnetInntekt = 17000.0,
+            )
         assertEquals(
             BehandlingsKategori.SPEIL_RELATERT,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = true, gjelderUtland = false),
@@ -84,7 +134,15 @@ class FinnBehandlingsKategoriTest {
 
     @Test
     fun gjelder_utland() {
-        val inntektsmelding = mockInntektsmelding(Refusjon(beloepPrMnd = BigDecimal(17000), null), BigDecimal(17000))
+        val inntektsmelding =
+            mockInntektsmeldingSpino().copy(
+                refusjon =
+                    Refusjon(
+                        beloepPrMnd = 17000.0,
+                        opphoersdato = null,
+                    ),
+                beregnetInntekt = 17000.0,
+            )
         assertEquals(
             BehandlingsKategori.UTLAND,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = false, gjelderUtland = true),
@@ -94,10 +152,16 @@ class FinnBehandlingsKategoriTest {
     @Test
     fun ikke_fravaer() {
         val inntektsmelding =
-            mockInntektsmelding(
-                Refusjon(beloepPrMnd = BigDecimal(17000), null),
-                BigDecimal(17000),
-            ).copy(begrunnelseRedusert = "IkkeFravaer")
+            mockInntektsmeldingSpino()
+                .copy(
+                    refusjon =
+                        Refusjon(
+                            beloepPrMnd = 17000.0,
+                            opphoersdato = null,
+                        ),
+                    beregnetInntekt = 17000.0,
+                    begrunnelseRedusert = "IkkeFravaer",
+                )
         assertEquals(
             BehandlingsKategori.IKKE_FRAVAER,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = false, gjelderUtland = false),
@@ -106,7 +170,15 @@ class FinnBehandlingsKategoriTest {
 
     @Test
     fun inntekt_null() {
-        val inntektsmelding = mockInntektsmelding(Refusjon(beloepPrMnd = BigDecimal(17000.21), null), null)
+        val inntektsmelding =
+            mockInntektsmeldingSpino().copy(
+                refusjon =
+                    Refusjon(
+                        beloepPrMnd = 17000.21,
+                        opphoersdato = null,
+                    ),
+                beregnetInntekt = null,
+            )
         assertEquals(
             BehandlingsKategori.REFUSJON_UTEN_DATO,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = false, gjelderUtland = false),
@@ -115,38 +187,18 @@ class FinnBehandlingsKategoriTest {
 
     @Test
     fun refusjon_og_inntekt_null() {
-        val inntektsmelding = mockInntektsmelding(Refusjon(beloepPrMnd = null, null), null)
+        val inntektsmelding =
+            mockInntektsmeldingSpino().copy(
+                refusjon =
+                    Refusjon(
+                        beloepPrMnd = null,
+                        opphoersdato = null,
+                    ),
+                beregnetInntekt = null,
+            )
         assertEquals(
             BehandlingsKategori.IKKE_REFUSJON,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = false, gjelderUtland = false),
         )
     }
-
-    fun mockInntektsmelding(
-        refusjon: Refusjon,
-        inntekt: BigDecimal?,
-    ): Inntektsmelding =
-        Inntektsmelding(
-            fnr = "",
-            arbeidsgiverOrgnummer = "123",
-            arbeidsgiverPrivatFnr = "",
-            arbeidsgiverPrivatAktørId = "",
-            arsakTilInnsending = "",
-            arbeidsgiverperioder = emptyList(),
-            beregnetInntekt = inntekt,
-            refusjon = refusjon,
-            endringerIRefusjon = emptyList(),
-            opphørAvNaturalYtelse = emptyList(),
-            gjenopptakelserNaturalYtelse = emptyList(),
-            arkivRefereranse = "ar123",
-            feriePerioder = emptyList(),
-            førsteFraværsdag = LocalDate.now(),
-            mottattDato = LocalDateTime.now(),
-            aktorId = "aktor123",
-            begrunnelseRedusert = "grunn",
-            avsenderSystem = AvsenderSystem("", ""),
-            nærRelasjon = false,
-            kontaktinformasjon = Kontaktinformasjon("", ""),
-            bruttoUtbetalt = BigDecimal(123),
-        )
 }

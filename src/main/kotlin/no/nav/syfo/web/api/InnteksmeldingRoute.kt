@@ -27,7 +27,7 @@ fun Route.syfoinntektsmelding(inntektsmeldingService: InntektsmeldingService) {
         try {
             val dto = inntektsmeldingService.findById(inntektsmeldingId)
             if (dto != null) {
-                val inntektsmelding = InntektsmeldingJsonMapper.fromJson(dto.data, dto.fnr)
+                val inntektsmelding = InntektsmeldingJsonMapper.fromJson(dto.data, dto.fnr, dto.aktoerId)
 
                 val mappedInntektsmelding =
                     mapInntektsmeldingKontrakt(

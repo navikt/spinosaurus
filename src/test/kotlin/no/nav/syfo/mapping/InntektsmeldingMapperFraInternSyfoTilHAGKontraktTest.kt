@@ -1,16 +1,17 @@
 package no.nav.syfo.mapping
 
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.RedusertLoennIAgp
+import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.til
+import no.nav.helsearbeidsgiver.utils.test.date.januar
 import no.nav.inntektsmeldingkontrakt.ArsakTilInnsending
 import no.nav.inntektsmeldingkontrakt.Format
 import no.nav.inntektsmeldingkontrakt.MottaksKanal
-import no.nav.syfo.domain.Periode
 import no.nav.syfo.domain.inntektsmelding.AvsenderSystem
 import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
 import no.nav.syfo.domain.inntektsmelding.Kontaktinformasjon
 import no.nav.syfo.domain.inntektsmelding.RapportertInntekt
 import no.nav.syfo.domain.inntektsmelding.SpinnInntektEndringAarsak
-import no.nav.syfo.grunnleggendeInntektsmelding
+import no.nav.syfo.mockInntektsmeldingSpino
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -18,36 +19,35 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
-import java.math.BigDecimal
-import java.time.LocalDate
 import java.util.UUID
 import no.nav.inntektsmeldingkontrakt.Inntektsmelding as InntektsmeldingKontrakt
 
 class InntektsmeldingMapperFraInternSyfoTilHAGKontraktTest {
     @Test
     fun mapInntektsmeldingKontraktUtenBegrunnelseOgBeløp() {
-        val syfoInternInntektsmelding = grunnleggendeInntektsmelding
-        val inntektsmelding =
-            mapImKontrakt(
-                syfoInternInntektsmelding,
+        val syfoInternInntektsmelding =
+            mockInntektsmeldingSpino().copy(
+                bruttoUtbetalt = null,
+                begrunnelseRedusert = "",
             )
+        val inntektsmelding = mapImKontrakt(syfoInternInntektsmelding)
         assertNull(inntektsmelding.bruttoUtbetalt)
         assertEquals("", inntektsmelding.begrunnelseForReduksjonEllerIkkeUtbetalt)
     }
 
     @Test
     fun mapInntektsmeldingKontrakt() {
-        val bruttoUtbetalt = BigDecimal(39013)
+        val bruttoUtbetalt = 39013.0
         val begrunnelse = RedusertLoennIAgp.Begrunnelse.FerieEllerAvspasering.name
         val innsenderNavn = "André Bjørke"
         val innsenderTelefon = "22555555"
         val inntektEndringAarsak =
             SpinnInntektEndringAarsak(
                 aarsak = "Ferie",
-                perioder = listOf(Periode(LocalDate.of(2021, 1, 1), LocalDate.of(2021, 1, 31))),
+                perioder = listOf(1.januar(2021) til 31.januar(2021)),
             )
         val syfoInternInntektsmelding =
-            grunnleggendeInntektsmelding.copy(
+            mockInntektsmeldingSpino().copy(
                 bruttoUtbetalt = bruttoUtbetalt,
                 begrunnelseRedusert = begrunnelse,
                 kontaktinformasjon = Kontaktinformasjon(navn = innsenderNavn, telefon = innsenderTelefon),
@@ -57,17 +57,14 @@ class InntektsmeldingMapperFraInternSyfoTilHAGKontraktTest {
                         endringAarsakerData = listOf(inntektEndringAarsak),
                     ),
             )
-        val inntektsmelding =
-            mapImKontrakt(
-                syfoInternInntektsmelding,
-            )
-        assertEquals(bruttoUtbetalt, inntektsmelding.bruttoUtbetalt)
+        val inntektsmelding = mapImKontrakt(syfoInternInntektsmelding)
+        assertEquals(bruttoUtbetalt, inntektsmelding.bruttoUtbetalt?.toDouble())
         assertEquals(begrunnelse, inntektsmelding.begrunnelseForReduksjonEllerIkkeUtbetalt)
         assertEquals(innsenderNavn, inntektsmelding.innsenderFulltNavn)
         assertEquals(innsenderTelefon, inntektsmelding.innsenderTelefon)
         assertEquals(1, inntektsmelding.inntektEndringAarsaker?.size)
         assertEquals(
-            inntektEndringAarsak.perioder.toString(),
+            inntektEndringAarsak.perioder?.toString(),
             inntektsmelding.inntektEndringAarsaker
                 ?.firstOrNull()
                 ?.perioder
@@ -81,41 +78,38 @@ class InntektsmeldingMapperFraInternSyfoTilHAGKontraktTest {
 
     @Test
     fun mapInntektsmeldingKontraktMedOgUtenVedtaksperiodeId() {
-        val inntektsmelding = grunnleggendeInntektsmelding
-        val kontraktIM =
-            mapImKontrakt(inntektsmelding)
+        val inntektsmelding = mockInntektsmeldingSpino().copy(vedtaksperiodeId = null)
+        val kontraktIM = mapImKontrakt(inntektsmelding)
+
         assertNull(kontraktIM.vedtaksperiodeId)
         assertEquals(inntektsmelding.mottaksKanal.name, kontraktIM.mottaksKanal?.name)
+
         val vedtaksperiodeId = UUID.randomUUID()
         val inntektsmeldingMedVedtaksperiodeID = inntektsmelding.copy(vedtaksperiodeId = vedtaksperiodeId)
-        val kontraktIMMedVedtaksperiodeId =
-            mapImKontrakt(
-                inntektsmeldingMedVedtaksperiodeID,
-            )
+        val kontraktIMMedVedtaksperiodeId = mapImKontrakt(inntektsmeldingMedVedtaksperiodeID)
+
         assertEquals(vedtaksperiodeId, kontraktIMMedVedtaksperiodeId.vedtaksperiodeId)
     }
 
     @ParameterizedTest
     @ValueSource(strings = arrayOf("Ny", "ny", "TEST", "ugyldig", "", "ENDRING", "Endret"))
     fun `mapInntektsmeldingKontrakt felt arsakTilInnsending settes til defaultverdi Ny ved ugyldige verdier`(aarsak: String) {
-        val inntektsmelding = grunnleggendeInntektsmelding.copy(arsakTilInnsending = aarsak)
-        val kontraktIM =
-            mapImKontrakt(inntektsmelding)
+        val inntektsmelding = mockInntektsmeldingSpino().copy(arsakTilInnsending = aarsak)
+        val kontraktIM = mapImKontrakt(inntektsmelding)
         assertEquals(ArsakTilInnsending.Ny, kontraktIM.arsakTilInnsending)
     }
 
     @Test
     fun `mapInntektsmeldingKontrakt felt arsakTilInnsending settes til Endring`() {
-        val inntektsmelding = grunnleggendeInntektsmelding.copy(arsakTilInnsending = "Endring")
-        val kontraktIM =
-            mapImKontrakt(inntektsmelding)
+        val inntektsmelding = mockInntektsmeldingSpino().copy(arsakTilInnsending = "Endring")
+        val kontraktIM = mapImKontrakt(inntektsmelding)
         assertEquals(ArsakTilInnsending.Endring, kontraktIM.arsakTilInnsending)
     }
 
     @Test
     fun `mapInntektsmeldingKontrakt felt mottakskanal settes riktig`() {
         val altinnPortalInntektsmelding =
-            grunnleggendeInntektsmelding.copy(
+            mockInntektsmeldingSpino().copy(
                 avsenderSystem = MockData.avsenderAltinn,
                 mottaksKanal = no.nav.syfo.domain.inntektsmelding.MottaksKanal.ALTINN,
             )
@@ -128,7 +122,7 @@ class InntektsmeldingMapperFraInternSyfoTilHAGKontraktTest {
     @Test
     fun `mapInntektsmeldingKontrakt felt mottakskanal settes til nav_no`() {
         val altinnPortalInntektsmelding =
-            grunnleggendeInntektsmelding.copy(
+            mockInntektsmeldingSpino().copy(
                 avsenderSystem = MockData.avsenderNavPortal,
                 mottaksKanal = no.nav.syfo.domain.inntektsmelding.MottaksKanal.NAV_NO,
                 forespurt = true,
@@ -142,7 +136,7 @@ class InntektsmeldingMapperFraInternSyfoTilHAGKontraktTest {
     @Test
     fun `mapInntektsmeldingKontrakt felt mottakskanal settes til hr_system_api`() {
         val altinnPortalInntektsmelding =
-            grunnleggendeInntektsmelding.copy(
+            mockInntektsmeldingSpino().copy(
                 avsenderSystem = MockData.avsenderTigerSys,
                 mottaksKanal = no.nav.syfo.domain.inntektsmelding.MottaksKanal.HR_SYSTEM_API,
                 forespurt = true,

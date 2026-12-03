@@ -1,24 +1,22 @@
 package no.nav.syfo.service
 
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import io.mockk.every
 import io.mockk.mockk
+import no.nav.helsearbeidsgiver.utils.json.toJson
 import no.nav.helsearbeidsgiver.utils.test.wrapper.genererGyldig
 import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
+import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
 import no.nav.syfo.domain.inntektsmelding.Refusjon
 import no.nav.syfo.dto.InntektsmeldingEntitet
+import no.nav.syfo.mockInntektsmeldingSpino
 import no.nav.syfo.repository.InntektsmeldingRepository
-import no.nav.syfo.repository.buildIM
 import no.nav.syfo.web.api.InntektsmeldingRefusjonskrav
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.math.BigDecimal
 import java.util.UUID
 
-class HentRefusjonskravTest {
-    private val objectMapper = jacksonObjectMapper().registerModule(JavaTimeModule())
+class InntektsmeldingServiceTest {
     private val repository = mockk<InntektsmeldingRepository>()
     private val service = InntektsmeldingService(repository)
 
@@ -26,14 +24,18 @@ class HentRefusjonskravTest {
     private val ukjentId = UUID.randomUUID()
 
     @Test
-    fun `ukjent id utelates og duplikate ider slaas sammen`() {
-        val im = buildIM().copy(refusjon = Refusjon(BigDecimal(1000), null), endringerIRefusjon = emptyList())
+    fun `hentRefusjonskrav - ukjent id utelates og duplikate ider slaas sammen`() {
+        val im =
+            mockInntektsmeldingSpino().copy(
+                refusjon = Refusjon(1000.0, null),
+                endringerIRefusjon = emptyList(),
+            )
         val entitet =
             InntektsmeldingEntitet(
                 uuid = kjentId,
                 aktoerId = "aktor",
                 fnr = Fnr.genererGyldig(),
-                data = objectMapper.writeValueAsString(im),
+                data = im.toJson(Inntektsmelding.serializer()).toString(),
             )
         every { repository.findByIds(setOf(kjentId, ukjentId)) } returns listOf(entitet)
 
@@ -44,16 +46,16 @@ class HentRefusjonskravTest {
     }
 
     @Test
-    fun `inntektsmelding uten refusjon gir null refusjonskrav`() {
-        val im = buildIM().copy(refusjon = Refusjon(), endringerIRefusjon = emptyList())
-        val entitet =
+    fun `hentRefusjonskrav - inntektsmelding uten refusjon gir null refusjonskrav`() {
+        val im = mockInntektsmeldingSpino().copy(refusjon = Refusjon(), endringerIRefusjon = emptyList())
+        val imEntitet =
             InntektsmeldingEntitet(
                 uuid = kjentId,
-                aktoerId = "aktor",
                 fnr = Fnr.genererGyldig(),
-                data = objectMapper.writeValueAsString(im),
+                aktoerId = "aktoerId",
+                data = im.toJson(Inntektsmelding.serializer()).toString(),
             )
-        every { repository.findByIds(setOf(kjentId)) } returns listOf(entitet)
+        every { repository.findByIds(setOf(kjentId)) } returns listOf(imEntitet)
 
         val resultat = service.hentRefusjonskrav(setOf(kjentId))
 
@@ -61,7 +63,7 @@ class HentRefusjonskravTest {
     }
 
     @Test
-    fun `tom liste gir tom liste`() {
+    fun `hentRefusjonskrav - tom liste gir tom liste`() {
         every { repository.findByIds(emptySet()) } returns emptyList()
         assertTrue(service.hentRefusjonskrav(emptySet()).isEmpty())
     }

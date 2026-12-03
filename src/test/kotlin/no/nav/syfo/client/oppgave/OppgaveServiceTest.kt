@@ -18,7 +18,7 @@ import no.nav.helsearbeidsgiver.oppgave.exception.OpprettOppgaveFeiletException
 import no.nav.syfo.UtsattOppgaveTestData
 import no.nav.syfo.behandling.OpprettOppgaveException
 import no.nav.syfo.domain.OppgaveResultat
-import no.nav.syfo.repository.buildIM
+import no.nav.syfo.mockInntektsmeldingSpino
 import no.nav.syfo.utsattoppgave.BehandlingsKategori
 import no.nav.syfo.utsattoppgave.opprettOppgaveIGosys
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -43,7 +43,7 @@ class OppgaveServiceTest {
     fun `skal ikke opprette oppgave dersom oppgave finnes fra før`() {
         val behandlingsKategori = BehandlingsKategori.UTLAND
         val oppgave = UtsattOppgaveTestData.oppgave
-        val im = buildIM()
+        val im = mockInntektsmeldingSpino()
 
         coEvery { oppgaveClient.hentOppgaver(any()) } returns
             OppgaveListeResponse(
@@ -76,7 +76,7 @@ class OppgaveServiceTest {
     @Test
     fun `skal kaste feil når oppretteOppgave feiler`() {
         val oppgave = UtsattOppgaveTestData.oppgave
-        val im = buildIM()
+        val im = mockInntektsmeldingSpino()
         val behandlingsKategori = BehandlingsKategori.REFUSJON_MED_DATO
         coEvery { oppgaveClient.hentOppgaver(any()) } returns OppgaveListeResponse(0, emptyList())
         coEvery {
@@ -199,7 +199,7 @@ class OppgaveServiceTest {
 
     private fun mockAndRunOpprettOppgave(behandlingsKategori: BehandlingsKategori): OppgaveResultat {
         val oppgave = UtsattOppgaveTestData.oppgave
-        val im = buildIM()
+        val im = mockInntektsmeldingSpino()
 
         coEvery { oppgaveClient.hentOppgaver(any()) } returns OppgaveListeResponse(0, emptyList())
         coEvery { oppgaveClient.opprettOppgave(any<OpprettOppgaveRequest>()) } returns OpprettOppgaveResponse(1)

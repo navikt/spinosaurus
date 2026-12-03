@@ -11,13 +11,11 @@ fun tilRefusjonskrav(
     endringerIRefusjon: List<EndringIRefusjon>,
     inntektsmeldingId: String,
 ): RefusjonSimba? {
-    val beloepPerMaaned = refusjon.beloepPrMnd?.toDouble() ?: return null
+    val beloepPerMaaned = refusjon.beloepPrMnd ?: return null
 
     val refusjonsendringer =
-        endringerIRefusjon.mapNotNull { endring ->
-            val dato = endring.endringsdato
-            val beloep = endring.beloep
-            if (dato != null && beloep != null) RefusjonEndring(beloep.toDouble(), dato) else null
+        endringerIRefusjon.map { endring ->
+            RefusjonEndring(endring.beloep, endring.endringsdato)
         }
 
     val refusjonsopphoer = refusjon.opphoersdato?.let { RefusjonEndring(0.0, it) }

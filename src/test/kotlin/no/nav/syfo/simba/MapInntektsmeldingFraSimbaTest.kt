@@ -1,5 +1,6 @@
 package no.nav.syfo.simba
 
+import io.kotest.matchers.collections.shouldBeEmpty
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Arbeidsforhold
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Bonus
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.FlereArbeidsforhold
@@ -64,7 +65,7 @@ class MapInntektsmeldingFraSimbaTest {
             val mapped = mockTilSpinoInntektsmelding(im = im)
 
             assertEquals(begrunnelse.name, mapped.begrunnelseRedusert, "Feil ved mapping: $begrunnelse")
-            assertEquals(1.0.toBigDecimal(), mapped.bruttoUtbetalt, "Feil ved mapping: $begrunnelse")
+            assertEquals(1.0, mapped.bruttoUtbetalt, "Feil ved mapping: $begrunnelse")
         }
     }
 
@@ -98,7 +99,7 @@ class MapInntektsmeldingFraSimbaTest {
         val mapped = mockTilSpinoInntektsmelding(im = im)
         val endringAarsak = mapped.rapportertInntekt?.endringAarsakerData?.get(0)!!
         assertEquals("Bonus", endringAarsak.aarsak)
-        assertNull(endringAarsak.perioder)
+        endringAarsak.perioder.shouldBeEmpty()
         assertNull(endringAarsak.gjelderFra)
         assertNull(endringAarsak.bleKjent)
     }

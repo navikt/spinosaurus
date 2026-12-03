@@ -3,7 +3,6 @@ package no.nav.syfo.utsattoppgave
 import no.nav.helsearbeidsgiver.oppgave.domain.Behandlingstema
 import no.nav.helsearbeidsgiver.oppgave.domain.Behandlingstype
 import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
-import java.math.BigDecimal
 
 enum class BehandlingsKategori(
     val oppgaveBeskrivelse: String? = null,
@@ -47,7 +46,7 @@ fun finnBehandlingsKategori(
         inntektsmelding.begrunnelseRedusert == "BetvilerArbeidsufoerhet" -> BehandlingsKategori.BESTRIDER_SYKEMELDING
 
         inntektsmelding.refusjon.beloepPrMnd == null ||
-            inntektsmelding.refusjon.beloepPrMnd < BigDecimal(1)
+            inntektsmelding.refusjon.beloepPrMnd < 1.0
         -> BehandlingsKategori.IKKE_REFUSJON
 
         inntektsmelding.refusjon.opphoersdato != null -> BehandlingsKategori.REFUSJON_MED_DATO

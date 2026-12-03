@@ -1,7 +1,9 @@
 package no.nav.syfo.web.api
 
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -14,9 +16,11 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import io.mockk.every
 import io.mockk.mockk
+import no.nav.helsearbeidsgiver.utils.json.fromJson
+import no.nav.helsearbeidsgiver.utils.json.serializer.list
+import no.nav.helsearbeidsgiver.utils.json.toJson
 import no.nav.syfo.service.InntektsmeldingService
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.util.UUID
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Refusjon as Refusjonskrav
@@ -24,7 +28,10 @@ import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Refusjon as Refusjonsk
 class InntektsmeldingRouteTest {
     val inntektsmeldingService = mockk<InntektsmeldingService>(relaxed = true)
 
-    private fun refusjonskravRequest(ider: Set<UUID>) = jacksonObjectMapper().writeValueAsString(RefusjonskravRequest(ider))
+    private fun refusjonskravRequestJson(ider: Set<UUID>): String =
+        RefusjonskravRequest(ider)
+            .toJson(RefusjonskravRequest.serializer())
+            .toString()
 
     @Test
     fun refusjonskravReturnerer200() {
@@ -43,13 +50,15 @@ class InntektsmeldingRouteTest {
             val response =
                 client.post("/refusjonskrav") {
                     contentType(io.ktor.http.ContentType.Application.Json)
-                    setBody(refusjonskravRequest(setOf(a, b)))
+                    setBody(refusjonskravRequestJson(setOf(a, b)))
                 }
             assertEquals(HttpStatusCode.OK, response.status)
-            val json = jacksonObjectMapper().readTree(response.bodyAsText())
-            assertEquals(listOf(a.toString(), b.toString()), json.map { it["inntektsmeldingId"].asText() })
-            assertEquals(100, json[0]["refusjonskrav"]["beloepPerMaaned"].asInt())
-            assertTrue(json[1].has("refusjonskrav") && json[1]["refusjonskrav"].isNull)
+
+            val responseBody = response.bodyAsText().fromJson(InntektsmeldingRefusjonskrav.serializer().list())
+
+            responseBody.map { it.inntektsmeldingId } shouldContainExactly listOf(a, b)
+            responseBody[0].refusjonskrav?.beloepPerMaaned shouldBe 100
+            responseBody[1].refusjonskrav.shouldBeNull()
         }
     }
 
@@ -80,7 +89,7 @@ class InntektsmeldingRouteTest {
             val response =
                 client.post("/refusjonskrav") {
                     contentType(io.ktor.http.ContentType.Application.Json)
-                    setBody(refusjonskravRequest(emptySet()))
+                    setBody(refusjonskravRequestJson(emptySet()))
                 }
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals("[]", response.bodyAsText().replace(Regex("\\s"), ""))
