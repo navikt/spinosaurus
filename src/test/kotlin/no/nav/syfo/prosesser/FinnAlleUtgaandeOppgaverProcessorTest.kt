@@ -11,6 +11,7 @@ import no.nav.syfo.client.oppgave.OppgaveService
 import no.nav.syfo.domain.OppgaveResultat
 import no.nav.syfo.dto.Tilstand
 import no.nav.syfo.isEqualNullSafe
+import no.nav.syfo.mockInntektsmeldingSpino
 import no.nav.syfo.service.BehandlendeEnhetService
 import no.nav.syfo.service.InntektsmeldingService
 import no.nav.syfo.utsattoppgave.UtsattOppgaveDAO
@@ -43,7 +44,7 @@ class FinnAlleUtgaandeOppgaverProcessorTest {
         every { utsattOppgaveDAO.finnAlleUtgaatteOppgaver() } returns listOf(oppgave)
         coEvery { oppgaveService.opprettOppgave(any(), any(), any(), any()) } returns OppgaveResultat(Random.nextInt(), false, false)
         every { behandlendeEnhetService.gjelderUtland(any()) } returns false
-        every { inntektsmeldingService.findById(any()) } returns UtsattOppgaveTestData.inntektsmeldingEntitet
+        every { inntektsmeldingService.hentInntektsmelding(any()) } returns mockInntektsmeldingSpino()
     }
 
     @Test
@@ -64,7 +65,7 @@ class FinnAlleUtgaandeOppgaverProcessorTest {
 
     @Test
     fun `Oppretter ikke oppgave ved timeout hvis begrunnelseRedusert = IkkeFravaer`() {
-        every { inntektsmeldingService.findById(any()) } returns UtsattOppgaveTestData.inntektsmeldingEntitetIkkeFravaer
+        every { inntektsmeldingService.hentInntektsmelding(any()) } returns UtsattOppgaveTestData.inntektsmeldingIkkeFravaer
         processor.doJob()
         verify {
             utsattOppgaveDAO.oppdater(

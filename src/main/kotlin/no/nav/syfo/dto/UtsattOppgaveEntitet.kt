@@ -1,10 +1,11 @@
 package no.nav.syfo.dto
 
 import java.time.LocalDateTime
+import java.util.UUID
 
 data class UtsattOppgaveEntitet(
     val id: Int = 0,
-    val inntektsmeldingId: String,
+    val inntektsmeldingId: UUID,
     val arkivreferanse: String,
     val fnr: String,
     val aktørId: String,

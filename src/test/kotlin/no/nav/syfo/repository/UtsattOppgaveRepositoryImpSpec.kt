@@ -24,7 +24,7 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
         repository.opprett(
             UtsattOppgaveEntitet(
                 id = 0,
-                inntektsmeldingId = "id",
+                inntektsmeldingId = UUID.randomUUID(),
                 arkivreferanse = "arkivref",
                 fnr = "fnr",
                 aktørId = "aktørId",
@@ -49,7 +49,7 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
         repository.opprett(
             UtsattOppgaveEntitet(
                 id = 0,
-                inntektsmeldingId = "id",
+                inntektsmeldingId = UUID.randomUUID(),
                 arkivreferanse = "arkivref",
                 fnr = "fnr",
                 aktørId = "aktørId",
@@ -75,7 +75,7 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
             repository
                 .opprett(
                     UtsattOppgaveEntitet(
-                        inntektsmeldingId = "id",
+                        inntektsmeldingId = UUID.randomUUID(),
                         arkivreferanse = "arkivref",
                         fnr = "fnr",
                         aktørId = "aktørId",
@@ -93,7 +93,7 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
             repository
                 .opprett(
                     UtsattOppgaveEntitet(
-                        inntektsmeldingId = "id2",
+                        inntektsmeldingId = UUID.randomUUID(),
                         arkivreferanse = "arkivref",
                         fnr = "fnr",
                         aktørId = "aktørId",
@@ -117,7 +117,7 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
         val utsattOppgave =
             repository.opprett(
                 UtsattOppgaveEntitet(
-                    inntektsmeldingId = "id3",
+                    inntektsmeldingId = UUID.randomUUID(),
                     arkivreferanse = "arkivref",
                     fnr = "fnr",
                     aktørId = "aktørId",
@@ -138,7 +138,7 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
             ),
         )
 
-        val enhetDb = repository.findByInntektsmeldingId(utsattOppgave.inntektsmeldingId)?.enhet
+        val enhetDb = repository.findByInntektsmeldingId(utsattOppgave.inntektsmeldingId.toString())?.enhet
         Assertions.assertEquals(enhet, enhetDb)
     }
 
@@ -149,7 +149,6 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
                 id = 0,
                 timeout = now().minusHours(1),
                 tilstand = Tilstand.Utsatt,
-                inntektsmeldingsId = "id1",
             ),
         )
 
@@ -158,7 +157,6 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
                 id = 1,
                 timeout = now().minusHours(1),
                 tilstand = Tilstand.Forkastet,
-                inntektsmeldingsId = "id2",
             ),
         )
         repository.opprett(
@@ -166,7 +164,6 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
                 id = 2,
                 timeout = now().plusHours(1),
                 tilstand = Tilstand.Utsatt,
-                inntektsmeldingsId = "id3",
             ),
         )
 
@@ -175,7 +172,6 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
                 id = 3,
                 timeout = now().minusHours(1),
                 tilstand = Tilstand.Opprettet,
-                inntektsmeldingsId = "id4",
             ),
         )
 
@@ -190,7 +186,7 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
         repository.opprett(
             UtsattOppgaveEntitet(
                 id = 0,
-                inntektsmeldingId = "id",
+                inntektsmeldingId = UUID.randomUUID(),
                 arkivreferanse = "arkivref",
                 fnr = "fnr",
                 aktørId = "aktørId",
@@ -207,7 +203,7 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
         repository.opprett(
             UtsattOppgaveEntitet(
                 id = 1,
-                inntektsmeldingId = "id2",
+                inntektsmeldingId = UUID.randomUUID(),
                 arkivreferanse = "arkivref2",
                 fnr = "fnr2",
                 aktørId = "aktørId2",
@@ -231,7 +227,6 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
         id: Int,
         timeout: LocalDateTime,
         tilstand: Tilstand = Tilstand.Utsatt,
-        inntektsmeldingsId: String = UUID.randomUUID().toString(),
     ) = UtsattOppgaveEntitet(
         id = id,
         fnr = "fnr",
@@ -239,7 +234,7 @@ class UtsattOppgaveRepositoryImpSpec : WithPostgresContainer() {
         journalpostId = "journalpostId",
         arkivreferanse = "arkivreferanse",
         timeout = timeout,
-        inntektsmeldingId = inntektsmeldingsId,
+        inntektsmeldingId = UUID.randomUUID(),
         tilstand = tilstand,
         enhet = "",
         gosysOppgaveId = null,

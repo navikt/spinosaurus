@@ -25,7 +25,7 @@ class UtsattOppgaveDAOTest {
     fun `kan opprette oppgave`() {
         val oppgave1 = oppgave()
         utsattOppgaveDAO.opprett(oppgave1)
-        val oppgave = utsattOppgaveDAO.finn(oppgave1.inntektsmeldingId)
+        val oppgave = utsattOppgaveDAO.finn(oppgave1.inntektsmeldingId.toString())
         assertNotNull(oppgave)
         assertEquals(oppgave1.arkivreferanse, oppgave!!.arkivreferanse)
     }
@@ -37,9 +37,9 @@ class UtsattOppgaveDAOTest {
         val id1 = utsattOppgaveDAO.opprett(oppgave1)
         val id2 = utsattOppgaveDAO.opprett(oppgave2)
 
-        val funnetOppgave1 = utsattOppgaveDAO.finn(oppgave1.inntektsmeldingId)!!
+        val funnetOppgave1 = utsattOppgaveDAO.finn(oppgave1.inntektsmeldingId.toString())!!
         assertEquals(id1, funnetOppgave1.id)
-        val funnetOppgave2 = utsattOppgaveDAO.finn(oppgave2.inntektsmeldingId)!!
+        val funnetOppgave2 = utsattOppgaveDAO.finn(oppgave2.inntektsmeldingId.toString())!!
         assertEquals(id2, funnetOppgave2.id)
     }
 
@@ -56,9 +56,9 @@ class UtsattOppgaveDAOTest {
             ),
         )
 
-        val funnetOppgave1 = utsattOppgaveDAO.finn(oppgave1.inntektsmeldingId)!!
+        val funnetOppgave1 = utsattOppgaveDAO.finn(oppgave1.inntektsmeldingId.toString())!!
         assertEquals(Tilstand.Forkastet, funnetOppgave1.tilstand)
-        val funnetOppgave2 = utsattOppgaveDAO.finn(oppgave2.inntektsmeldingId)!!
+        val funnetOppgave2 = utsattOppgaveDAO.finn(oppgave2.inntektsmeldingId.toString())!!
         assertEquals(Tilstand.Utsatt, funnetOppgave2.tilstand)
     }
 
@@ -75,7 +75,7 @@ class UtsattOppgaveDAOTest {
             journalpostId = "journalpostId",
             arkivreferanse = "arkivreferanse",
             timeout = now(),
-            inntektsmeldingId = UUID.randomUUID().toString(),
+            inntektsmeldingId = UUID.randomUUID(),
             tilstand = Tilstand.Utsatt,
             gosysOppgaveId = null,
             oppdatert = null,

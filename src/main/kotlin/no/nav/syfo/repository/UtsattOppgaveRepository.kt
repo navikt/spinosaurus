@@ -5,6 +5,7 @@ import no.nav.syfo.dto.UtsattOppgaveEntitet
 import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.LocalDateTime
+import java.util.UUID
 import javax.sql.DataSource
 
 interface UtsattOppgaveRepository {
@@ -33,12 +34,12 @@ class UtsattOppgaveRepositoryMockk : UtsattOppgaveRepository {
     ): List<UtsattOppgaveEntitet> = mockrepo.values.filter { it.timeout < timeout && it.tilstand == tilstand }
 
     override fun opprett(uo: UtsattOppgaveEntitet): UtsattOppgaveEntitet {
-        mockrepo.put(uo.inntektsmeldingId, uo)
+        mockrepo[uo.inntektsmeldingId.toString()] = uo
         return uo
     }
 
     override fun oppdater(uo: UtsattOppgaveEntitet): UtsattOppgaveEntitet {
-        mockrepo.put(uo.inntektsmeldingId, uo)
+        mockrepo[uo.inntektsmeldingId.toString()] = uo
         return uo
     }
 
@@ -52,15 +53,15 @@ class UtsattOppgaveRepositoryImp(
 ) : UtsattOppgaveRepository {
     override fun findByInntektsmeldingId(inntektsmeldingId: String): UtsattOppgaveEntitet? {
         val findByInntektsmeldingId = "SELECT * FROM UTSATT_OPPGAVE WHERE INNTEKTSMELDING_ID = ?;"
-        val inntektsmeldinger = ArrayList<UtsattOppgaveEntitet>()
-        ds.connection.use {
+        return ds.connection.use {
             val res =
                 it
                     .prepareStatement(findByInntektsmeldingId)
                     .apply {
                         setString(1, inntektsmeldingId)
                     }.executeQuery()
-            return resultLoop(res, inntektsmeldinger).firstOrNull()
+
+            resultLoop(res, ResultSet::lesRad).firstOrNull()
         }
     }
 
@@ -69,13 +70,13 @@ class UtsattOppgaveRepositoryImp(
         tilstand: Tilstand,
     ): List<UtsattOppgaveEntitet> {
         val queryString = " SELECT * FROM UTSATT_OPPGAVE WHERE TIMEOUT < ? AND TILSTAND = ?;"
-        val utsattoppgaver = ArrayList<UtsattOppgaveEntitet>()
-        ds.connection.use {
+        return ds.connection.use {
             val prepareStatement = it.prepareStatement(queryString)
             prepareStatement.setTimestamp(1, Timestamp.valueOf(timeout))
             prepareStatement.setString(2, tilstand.name)
+
             val res = prepareStatement.executeQuery()
-            return resultLoop(res, utsattoppgaver)
+            resultLoop(res, ResultSet::lesRad)
         }
     }
 
@@ -86,11 +87,9 @@ class UtsattOppgaveRepositoryImp(
         RETURNING *;
             """.trimMargin()
 
-        val utsattOppgaver = ArrayList<UtsattOppgaveEntitet>()
-
-        ds.connection.use {
+        return ds.connection.use {
             val ps = it.prepareStatement(insertStatement)
-            ps.setString(1, uo.inntektsmeldingId)
+            ps.setString(1, uo.inntektsmeldingId.toString())
             ps.setString(2, uo.arkivreferanse)
             ps.setString(3, uo.fnr)
             ps.setString(4, uo.aktørId)
@@ -101,8 +100,9 @@ class UtsattOppgaveRepositoryImp(
             ps.setTimestamp(9, Timestamp.valueOf(uo.oppdatert ?: LocalDateTime.now()))
             ps.setBoolean(10, uo.speil)
             ps.setBoolean(11, uo.utbetalingBruker)
+
             val res = ps.executeQuery()
-            return resultLoop(res, utsattOppgaver).first()
+            resultLoop(res, ResultSet::lesRad).first()
         }
     }
 
@@ -126,7 +126,7 @@ class UtsattOppgaveRepositoryImp(
 
         ds.connection.use {
             val ps = it.prepareStatement(updateStatement)
-            ps.setString(1, uo.inntektsmeldingId)
+            ps.setString(1, uo.inntektsmeldingId.toString())
             ps.setString(2, uo.arkivreferanse)
             ps.setString(3, uo.fnr)
             ps.setString(4, uo.aktørId)
@@ -145,36 +145,26 @@ class UtsattOppgaveRepositoryImp(
     }
 
     override fun deleteAll() {
-        val deleteStatememnt = "DELETE FROM UTSATT_OPPGAVE;"
+        val deleteStatement = "DELETE FROM UTSATT_OPPGAVE;"
         ds.connection.use {
-            it.prepareStatement(deleteStatememnt).executeUpdate()
+            it.prepareStatement(deleteStatement).executeUpdate()
         }
-    }
-
-    private fun resultLoop(
-        res: ResultSet,
-        returnValue: ArrayList<UtsattOppgaveEntitet>,
-    ): ArrayList<UtsattOppgaveEntitet> {
-        while (res.next()) {
-            returnValue.add(
-                UtsattOppgaveEntitet(
-                    id = res.getInt("OPPGAVE_ID"),
-                    inntektsmeldingId = res.getString("INNTEKTSMELDING_ID"),
-                    arkivreferanse = res.getString("ARKIVREFERANSE"),
-                    fnr = res.getString("FNR"),
-                    aktørId = res.getString("AKTOR_ID"),
-                    journalpostId = res.getString("JOURNALPOST_ID"),
-                    timeout = res.getTimestamp("TIMEOUT").toLocalDateTime(),
-                    tilstand = Tilstand.valueOf(res.getString("TILSTAND")),
-                    enhet = res.getString("ENHET"),
-                    gosysOppgaveId = res.getString("GOSYS_OPPGAVE_ID"),
-                    oppdatert = null,
-                    speil = res.getBoolean("SPEIL"),
-                    utbetalingBruker = res.getBoolean("UTBETALING_BRUKER"),
-                ),
-            )
-        }
-
-        return returnValue
     }
 }
+
+private fun ResultSet.lesRad(): UtsattOppgaveEntitet =
+    UtsattOppgaveEntitet(
+        id = "oppgave_id".readInt(this),
+        inntektsmeldingId = "inntektsmelding_id".readString(this).let(UUID::fromString),
+        arkivreferanse = "arkivreferanse".readString(this),
+        fnr = "fnr".readString(this),
+        aktørId = "aktor_id".readString(this),
+        journalpostId = "journalpost_id".readString(this),
+        timeout = "timeout".readTimestamp(this).toLocalDateTime(),
+        tilstand = "tilstand".readString(this).let(Tilstand::valueOf),
+        enhet = "enhet".readString(this),
+        gosysOppgaveId = "gosys_oppgave_id".readStringOrNull(this),
+        oppdatert = null,
+        speil = "speil".readBool(this),
+        utbetalingBruker = "utbetaling_bruker".readBool(this),
+    )

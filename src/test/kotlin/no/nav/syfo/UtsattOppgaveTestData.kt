@@ -1,29 +1,21 @@
 package no.nav.syfo
 
+import no.nav.helsearbeidsgiver.utils.test.date.april
 import no.nav.helsearbeidsgiver.utils.test.wrapper.genererGyldig
 import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
-import no.nav.syfo.dto.InntektsmeldingEntitet
 import no.nav.syfo.dto.Tilstand
 import no.nav.syfo.dto.UtsattOppgaveEntitet
-import no.nav.syfo.util.InntektsmeldingJsonMapper
-import java.time.LocalDateTime
 import java.util.UUID
 
 object UtsattOppgaveTestData {
-    const val FNR = "fnr"
-    const val AKTOER_ID = "aktørId"
-    const val JOURNALPOST_ID = "journalpostId"
-    const val ARKIVREFERANSE = "123"
-
-    val timeout: LocalDateTime = LocalDateTime.of(2023, 4, 6, 9, 0)
     val oppgave =
         UtsattOppgaveEntitet(
-            fnr = FNR,
-            aktørId = AKTOER_ID,
-            journalpostId = JOURNALPOST_ID,
-            arkivreferanse = ARKIVREFERANSE,
-            timeout = timeout,
-            inntektsmeldingId = UUID.randomUUID().toString(),
+            fnr = Fnr.genererGyldig().toString(),
+            aktørId = "aktoerId",
+            journalpostId = "journalpostId",
+            arkivreferanse = "123",
+            timeout = 6.april(2023).atTime(9, 0),
+            inntektsmeldingId = UUID.randomUUID(),
             tilstand = Tilstand.Utsatt,
             gosysOppgaveId = null,
             oppdatert = null,
@@ -31,15 +23,6 @@ object UtsattOppgaveTestData {
             utbetalingBruker = false,
         )
 
-    val inntektsmeldingEntitet =
-        InntektsmeldingEntitet(
-            uuid = UUID.randomUUID(),
-            aktoerId = "aktoerid-123",
-            fnr = Fnr.genererGyldig(),
-            data = InntektsmeldingJsonMapper.toJson(mockInntektsmeldingSpino()),
-        )
-    val inntektsmeldingEntitetIkkeFravaer =
-        inntektsmeldingEntitet.copy(
-            data = InntektsmeldingJsonMapper.toJson(mockInntektsmeldingSpino().copy(begrunnelseRedusert = "IkkeFravaer")),
-        )
+    val inntektsmeldingIkkeFravaer =
+        mockInntektsmeldingSpino().copy(begrunnelseRedusert = "IkkeFravaer")
 }

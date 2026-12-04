@@ -6,14 +6,15 @@ import no.nav.hag.utils.bakgrunnsjobb.RecurringJob
 import no.nav.helsearbeidsgiver.utils.log.MdcUtils
 import no.nav.syfo.behandling.OpprettOppgaveException
 import no.nav.syfo.client.oppgave.OppgaveService
+import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
 import no.nav.syfo.dto.Tilstand
+import no.nav.syfo.dto.UtsattOppgaveEntitet
 import no.nav.syfo.service.BehandlendeEnhetService
 import no.nav.syfo.service.InntektsmeldingService
 import no.nav.syfo.util.Metrikk
 import no.nav.syfo.utsattoppgave.BehandlingsKategori
 import no.nav.syfo.utsattoppgave.UtsattOppgaveDAO
 import no.nav.syfo.utsattoppgave.finnBehandlingsKategori
-import no.nav.syfo.utsattoppgave.hentInntektsmelding
 import no.nav.syfo.utsattoppgave.opprettOppgaveIGosys
 import org.slf4j.LoggerFactory
 import java.time.Duration
@@ -33,69 +34,75 @@ class FinnAlleUtgaandeOppgaverProcessor(
             utsattOppgaveDAO
                 .finnAlleUtgaatteOppgaver()
                 .forEach { oppgaveEntitet ->
-                    inntektsmeldingService
-                        .hentInntektsmelding(oppgaveEntitet.inntektsmeldingId)
-                        .onFailure { e ->
-                            "Fant ikke inntektsmelding for utsatt oppgave: ${oppgaveEntitet.arkivreferanse}".also {
-                                logger.error(it)
-                                sikkerlogger.error(it, e)
-                            }
-                            return@forEach
-                        }.onSuccess { inntektsmelding ->
-                            try {
-                                logger.info("Henter behandlende enhet for inntektsmelding: ${oppgaveEntitet.arkivreferanse}")
-                                val gjelderUtland = behandlendeEnhetService.gjelderUtland(oppgaveEntitet.fnr)
-
-                                logger.info("Utleder behandlingskategori for inntektsmelding: ${oppgaveEntitet.arkivreferanse}")
-                                val behandlingsKategori = finnBehandlingsKategori(inntektsmelding, oppgaveEntitet.speil, gjelderUtland)
-
-                                if (behandlingsKategori != BehandlingsKategori.IKKE_FRAVAER) {
-                                    logger.info("Skal opprette oppgave for inntektsmelding: ${oppgaveEntitet.arkivreferanse}")
-
-                                    val resultat = oppgaveService.opprettOppgaveIGosys(oppgaveEntitet, behandlingsKategori, inntektsmelding)
-
-                                    logger.info(
-                                        "Oppgave opprettet i gosys pga timeout for inntektsmelding: ${oppgaveEntitet.arkivreferanse}",
-                                    )
-
-                                    val oppdatertOppgave =
-                                        oppgaveEntitet.copy(
-                                            tilstand = Tilstand.OpprettetTimeout,
-                                            oppdatert = LocalDateTime.now(),
-                                            gosysOppgaveId = resultat.oppgaveId.toString(),
-                                            utbetalingBruker = resultat.utbetalingBruker,
-                                        )
-
-                                    utsattOppgaveDAO.oppdater(oppdatertOppgave)
-                                } else {
-                                    "Skal ikke opprette oppgave ved timeout for inntektsmelding: ${oppgaveEntitet.arkivreferanse}".also {
-                                        logger.info(it)
-                                        sikkerlogger.info("$it grunnet ${behandlingsKategori.name}")
-                                    }
-
-                                    val oppdatertOppgave =
-                                        oppgaveEntitet.copy(
-                                            tilstand = Tilstand.Forkastet,
-                                            oppdatert = LocalDateTime.now(),
-                                        )
-
-                                    utsattOppgaveDAO.oppdater(oppdatertOppgave)
-                                }
-
-                                Metrikk.tellUtsattOppgaveOpprettTimeout()
-                            } catch (e: OpprettOppgaveException) {
-                                "Feilet ved opprettelse av oppgave ved timeout i gosys for inntektsmelding: ${oppgaveEntitet.arkivreferanse}".also {
-                                    logger.error(it, e)
-                                    sikkerlogger.error(it, e)
-                                }
-                            } catch (e: Exception) {
-                                "Feilet ved opprettelse av oppgave ved timeout for inntektsmelding: ${oppgaveEntitet.arkivreferanse}".also {
-                                    logger.error(it)
-                                    sikkerlogger.error(it, e)
-                                }
-                                throw e
-                            }
+                    val inntektsmelding = inntektsmeldingService.hentInntektsmelding(oppgaveEntitet.inntektsmeldingId)
+                    if (inntektsmelding != null) {
+                        oppdaterOppgave(oppgaveEntitet, inntektsmelding)
+                    } else {
+                        "Fant ikke inntektsmelding for utsatt oppgave: ${oppgaveEntitet.arkivreferanse}".also {
+                            logger.error(it)
+                            sikkerlogger.error(it)
                         }
+                        return@forEach
+                    }
                 }
         }
+
+    private fun oppdaterOppgave(
+        oppgaveEntitet: UtsattOppgaveEntitet,
+        inntektsmelding: Inntektsmelding,
+    ) {
+        try {
+            logger.info("Henter behandlende enhet for inntektsmelding: ${oppgaveEntitet.arkivreferanse}")
+            val gjelderUtland = behandlendeEnhetService.gjelderUtland(oppgaveEntitet.fnr)
+
+            logger.info("Utleder behandlingskategori for inntektsmelding: ${oppgaveEntitet.arkivreferanse}")
+            val behandlingsKategori = finnBehandlingsKategori(inntektsmelding, oppgaveEntitet.speil, gjelderUtland)
+
+            if (behandlingsKategori != BehandlingsKategori.IKKE_FRAVAER) {
+                logger.info("Skal opprette oppgave for inntektsmelding: ${oppgaveEntitet.arkivreferanse}")
+
+                val resultat = oppgaveService.opprettOppgaveIGosys(oppgaveEntitet, behandlingsKategori, inntektsmelding)
+
+                logger.info(
+                    "Oppgave opprettet i gosys pga timeout for inntektsmelding: ${oppgaveEntitet.arkivreferanse}",
+                )
+
+                val oppdatertOppgave =
+                    oppgaveEntitet.copy(
+                        tilstand = Tilstand.OpprettetTimeout,
+                        oppdatert = LocalDateTime.now(),
+                        gosysOppgaveId = resultat.oppgaveId.toString(),
+                        utbetalingBruker = resultat.utbetalingBruker,
+                    )
+
+                utsattOppgaveDAO.oppdater(oppdatertOppgave)
+            } else {
+                "Skal ikke opprette oppgave ved timeout for inntektsmelding: ${oppgaveEntitet.arkivreferanse}".also {
+                    logger.info(it)
+                    sikkerlogger.info("$it grunnet ${behandlingsKategori.name}")
+                }
+
+                val oppdatertOppgave =
+                    oppgaveEntitet.copy(
+                        tilstand = Tilstand.Forkastet,
+                        oppdatert = LocalDateTime.now(),
+                    )
+
+                utsattOppgaveDAO.oppdater(oppdatertOppgave)
+            }
+
+            Metrikk.tellUtsattOppgaveOpprettTimeout()
+        } catch (e: OpprettOppgaveException) {
+            "Feilet ved opprettelse av oppgave ved timeout i gosys for inntektsmelding: ${oppgaveEntitet.arkivreferanse}".also {
+                logger.error(it, e)
+                sikkerlogger.error(it, e)
+            }
+        } catch (e: Exception) {
+            "Feilet ved opprettelse av oppgave ved timeout for inntektsmelding: ${oppgaveEntitet.arkivreferanse}".also {
+                logger.error(it)
+                sikkerlogger.error(it, e)
+            }
+            throw e
+        }
+    }
 }
