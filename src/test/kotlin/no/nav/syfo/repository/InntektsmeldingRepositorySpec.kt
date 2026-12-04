@@ -29,7 +29,7 @@ class InntektsmeldingRepositorySpec : WithPostgresContainer() {
         ids.forEachIndexed { i, id ->
             repository.lagreInntektsmelding(
                 InntektsmeldingEntitet(
-                    uuid = id,
+                    inntektsmeldingId = id,
                     fnr = Fnr.genererGyldig(),
                     aktoerId = "aktorId1",
                     data = "{}",
@@ -39,9 +39,9 @@ class InntektsmeldingRepositorySpec : WithPostgresContainer() {
                 orgnr = "orgnr",
             )
         }
-        val resultat = repository.findByIds(setOf(ids[0], ids[2], UUID.randomUUID()))
-        assertThat(resultat.map { it.uuid }).containsExactlyInAnyOrder(ids[0], ids[2])
-        assertThat(repository.findByIds(emptySet())).isEmpty()
+        val resultat = repository.hentInntektsmeldinger(setOf(ids[0], ids[2], UUID.randomUUID()))
+        assertThat(resultat.map { it.inntektsmeldingId }).containsExactlyInAnyOrder(ids[0], ids[2])
+        assertThat(repository.hentInntektsmeldinger(emptySet())).isEmpty()
     }
 
     @Test
@@ -49,7 +49,7 @@ class InntektsmeldingRepositorySpec : WithPostgresContainer() {
         val im = mockInntektsmeldingSpino()
         val imEntitet =
             InntektsmeldingEntitet(
-                uuid = UUID.randomUUID(),
+                inntektsmeldingId = UUID.randomUUID(),
                 fnr = Fnr.genererGyldig(),
                 aktoerId = "aktorId-repo-test",
                 data = im.toJson(Inntektsmelding.serializer()).toString(),
@@ -61,7 +61,7 @@ class InntektsmeldingRepositorySpec : WithPostgresContainer() {
             orgnr = "orgnr",
         )
 
-        val i = repository.findByIds(setOf(imEntitet.uuid)).first()
+        val i = repository.hentInntektsmeldinger(setOf(imEntitet.inntektsmeldingId)).first()
 
         listOf(
             "\"fnr\": \"${im.fnr}\"",

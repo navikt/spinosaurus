@@ -10,7 +10,6 @@ import no.nav.syfo.dto.Tilstand
 import no.nav.syfo.dto.UtsattOppgaveEntitet
 import no.nav.syfo.service.BehandlendeEnhetService
 import no.nav.syfo.service.InntektsmeldingService
-import no.nav.syfo.util.InntektsmeldingJsonMapper
 import no.nav.syfo.util.Metrikk
 import java.time.LocalDateTime
 import java.util.UUID
@@ -68,54 +67,13 @@ class UtsattOppgaveService(
             (Tilstand.Utsatt to Handling.Opprett),
             (Tilstand.Forkastet to Handling.Opprett),
             -> {
-                inntektsmeldingService
-                    .hentInntektsmelding(oppgave.inntektsmeldingId)
-                    .onSuccess { inntektsmelding ->
-                        val gjelderUtland = behandlendeEnhetService.gjelderUtland(oppgave.fnr)
-                        val behandlingsKategori = finnBehandlingsKategori(inntektsmelding, oppgave.speil, gjelderUtland)
-                        if (behandlingsKategori != BehandlingsKategori.IKKE_FRAVAER) {
-                            val resultat = oppgaveService.opprettOppgaveIGosys(oppgave, behandlingsKategori, inntektsmelding)
-
-                            val oppdatertOppgave =
-                                oppgave.copy(
-                                    tilstand = Tilstand.Opprettet,
-                                    oppdatert = LocalDateTime.now(),
-                                    speil = gjelderSpeil,
-                                    gosysOppgaveId = resultat.oppgaveId.toString(),
-                                    utbetalingBruker = resultat.utbetalingBruker,
-                                )
-
-                            utsattOppgaveDAO.oppdater(oppdatertOppgave)
-
-                            Metrikk.tellUtsattOppgaveOpprett()
-                            logger.info(
-                                "Endret oppgave: ${oppdatertOppgave.inntektsmeldingId} til tilstand: ${oppdatertOppgave.tilstand.name} gosys oppgaveID: ${oppdatertOppgave.gosysOppgaveId} duplikat? ${resultat.duplikat}",
-                            )
-                        } else {
-                            if (oppgave.tilstand == Tilstand.Utsatt) {
-                                val oppdatertOppgave =
-                                    oppgave.copy(
-                                        tilstand = Tilstand.Forkastet,
-                                        oppdatert = LocalDateTime.now(),
-                                        speil = gjelderSpeil,
-                                    )
-
-                                utsattOppgaveDAO.oppdater(oppdatertOppgave)
-
-                                sikkerlogger.info(
-                                    "Endret oppgave: ${oppdatertOppgave.inntektsmeldingId} til tilstand: ${oppdatertOppgave.tilstand.name} pga behandlingskategori: $behandlingsKategori",
-                                )
-                            }
-
-                            logger.info("Oppgave blir ikke opprettet for inntektsmeldingId: ${oppgave.inntektsmeldingId}")
-                            sikkerlogger.info(
-                                "Oppgave blir ikke opprettet for inntektsmeldingId: ${oppgave.inntektsmeldingId}, har behandlingskategori: $behandlingsKategori",
-                            )
-                        }
-                    }.onFailure {
-                        logger.error("Feil ved henting av inntektsmelding fra databasen for arkivref: ${oppgave.arkivreferanse}")
-                        sikkerlogger.error(it.message, it)
-                    }
+                val inntektsmelding = inntektsmeldingService.hentInntektsmelding(oppgave.inntektsmeldingId)
+                if (inntektsmelding != null) {
+                    oppdaterOppgave(oppgave, gjelderSpeil, inntektsmelding)
+                } else {
+                    logger.error("Feil ved henting av inntektsmelding fra databasen for arkivref: ${oppgave.arkivreferanse}")
+                    sikkerlogger.error("Fant ikke inntektsmelding for ID '${oppgave.inntektsmeldingId}'.")
+                }
             }
 
             else -> {
@@ -128,14 +86,53 @@ class UtsattOppgaveService(
     fun opprett(utsattOppgave: UtsattOppgaveEntitet) {
         utsattOppgaveDAO.opprett(utsattOppgave)
     }
-}
 
-fun InntektsmeldingService.hentInntektsmelding(inntektsmeldingId: String): Result<Inntektsmelding> {
-    val inntektsmeldingDto = this.findById(inntektsmeldingId.let(UUID::fromString))
-    return if (inntektsmeldingDto != null) {
-        Result.success(InntektsmeldingJsonMapper.fromJson(inntektsmeldingDto.data, inntektsmeldingDto.fnr, inntektsmeldingDto.aktoerId))
-    } else {
-        Result.failure(Exception("Fant ikke inntektsmelding for ID '$inntektsmeldingId'."))
+    private fun oppdaterOppgave(
+        oppgave: UtsattOppgaveEntitet,
+        gjelderSpeil: Boolean,
+        inntektsmelding: Inntektsmelding,
+    ) {
+        val gjelderUtland = behandlendeEnhetService.gjelderUtland(oppgave.fnr)
+        val behandlingsKategori = finnBehandlingsKategori(inntektsmelding, oppgave.speil, gjelderUtland)
+        if (behandlingsKategori != BehandlingsKategori.IKKE_FRAVAER) {
+            val resultat = oppgaveService.opprettOppgaveIGosys(oppgave, behandlingsKategori, inntektsmelding)
+
+            val oppdatertOppgave =
+                oppgave.copy(
+                    tilstand = Tilstand.Opprettet,
+                    oppdatert = LocalDateTime.now(),
+                    speil = gjelderSpeil,
+                    gosysOppgaveId = resultat.oppgaveId.toString(),
+                    utbetalingBruker = resultat.utbetalingBruker,
+                )
+
+            utsattOppgaveDAO.oppdater(oppdatertOppgave)
+
+            Metrikk.tellUtsattOppgaveOpprett()
+            logger.info(
+                "Endret oppgave: ${oppdatertOppgave.inntektsmeldingId} til tilstand: ${oppdatertOppgave.tilstand.name} gosys oppgaveID: ${oppdatertOppgave.gosysOppgaveId} duplikat? ${resultat.duplikat}",
+            )
+        } else {
+            if (oppgave.tilstand == Tilstand.Utsatt) {
+                val oppdatertOppgave =
+                    oppgave.copy(
+                        tilstand = Tilstand.Forkastet,
+                        oppdatert = LocalDateTime.now(),
+                        speil = gjelderSpeil,
+                    )
+
+                utsattOppgaveDAO.oppdater(oppdatertOppgave)
+
+                sikkerlogger.info(
+                    "Endret oppgave: ${oppdatertOppgave.inntektsmeldingId} til tilstand: ${oppdatertOppgave.tilstand.name} pga behandlingskategori: $behandlingsKategori",
+                )
+            }
+
+            logger.info("Oppgave blir ikke opprettet for inntektsmeldingId: ${oppgave.inntektsmeldingId}")
+            sikkerlogger.info(
+                "Oppgave blir ikke opprettet for inntektsmeldingId: ${oppgave.inntektsmeldingId}, har behandlingskategori: $behandlingsKategori",
+            )
+        }
     }
 }
 

@@ -1,9 +1,13 @@
 package no.nav.syfo.service
 
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.jsonObject
+import no.nav.helsearbeidsgiver.utils.json.fromJson
+import no.nav.helsearbeidsgiver.utils.json.toJson
+import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
 import no.nav.syfo.dto.InntektsmeldingEntitet
 import no.nav.syfo.mapping.tilRefusjonskrav
 import no.nav.syfo.repository.InntektsmeldingRepository
-import no.nav.syfo.util.InntektsmeldingJsonMapper
 import no.nav.syfo.web.api.InntektsmeldingRefusjonskrav
 import java.util.UUID
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Inntektsmelding as InntektsmeldingFraSimba
@@ -11,7 +15,11 @@ import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Inntektsmelding as Inn
 class InntektsmeldingService(
     private val repository: InntektsmeldingRepository,
 ) {
-    fun findById(inntektsmeldingId: UUID): InntektsmeldingEntitet? = repository.findById(inntektsmeldingId)
+    fun hentInntektsmelding(inntektsmeldingId: UUID): Inntektsmelding? =
+        hentInntektsmeldinger(setOf(inntektsmeldingId))
+            .entries
+            .firstOrNull()
+            ?.value
 
     fun lagreBehandling(
         inntektsmeldingFraSimba: InntektsmeldingFraSimba,
@@ -21,14 +29,14 @@ class InntektsmeldingService(
     ) {
         val dto =
             InntektsmeldingEntitet(
-                uuid = inntektsmeldingFraSimba.id,
-                aktoerId = aktoerId,
+                inntektsmeldingId = inntektsmeldingFraSimba.id,
                 fnr = inntektsmeldingFraSimba.sykmeldt.fnr,
+                aktoerId = aktoerId,
                 data = inntektsmeldingJson,
             )
 
         repository.lagreInntektsmelding(
-            inntektsmelding = dto,
+            im = dto,
             journalpostId = journalpostId,
             orgnr = inntektsmeldingFraSimba.avsender.orgnr.verdi,
             behandlet = inntektsmeldingFraSimba.mottatt.toLocalDateTime(),
@@ -36,20 +44,31 @@ class InntektsmeldingService(
     }
 
     fun hentRefusjonskrav(inntektsmeldingIder: Set<UUID>): List<InntektsmeldingRefusjonskrav> =
-        repository
-            .findByIds(inntektsmeldingIder)
-            .associateBy { it.uuid }
-            .map {
-                val inntektsmelding = InntektsmeldingJsonMapper.fromJson(it.value.data, it.value.fnr, it.value.aktoerId)
-
+        hentInntektsmeldinger(inntektsmeldingIder)
+            .map { (inntektsmeldingId, inntektsmelding) ->
                 InntektsmeldingRefusjonskrav(
-                    inntektsmeldingId = it.key,
+                    inntektsmeldingId = inntektsmeldingId,
                     refusjonskrav =
                         tilRefusjonskrav(
                             refusjon = inntektsmelding.refusjon,
                             endringerIRefusjon = inntektsmelding.endringerIRefusjon,
-                            inntektsmeldingId = it.key.toString(),
+                            inntektsmeldingId = inntektsmeldingId.toString(),
                         ),
                 )
             }
+
+    private fun hentInntektsmeldinger(inntektsmeldingIder: Set<UUID>): Map<UUID, Inntektsmelding> =
+        repository.hentInntektsmeldinger(inntektsmeldingIder).associate {
+            // Fnr og aktør-ID kan være 'null' i 'data', men verdiene er alltid tilstede i egne kolonner
+            val inntektsmelding =
+                it.data
+                    .fromJson(JsonElement.serializer())
+                    .jsonObject
+                    .plus(Inntektsmelding::aktorId.name to it.aktoerId.toJson())
+                    .toJson()
+                    .fromJson(Inntektsmelding.serializer())
+                    .copy(fnr = it.fnr.verdi)
+
+            it.inntektsmeldingId to inntektsmelding
+        }
 }
