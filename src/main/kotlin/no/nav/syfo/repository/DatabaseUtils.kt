@@ -3,14 +3,11 @@ package no.nav.syfo.repository
 import java.sql.ResultSet
 import java.sql.Timestamp
 
-fun <T : Any> resultLoop(
-    rs: ResultSet,
-    readRow: (ResultSet) -> T,
-): List<T> {
+fun <T : Any> ResultSet.mapRows(readRow: (ResultSet) -> T): List<T> {
     val results = mutableListOf<T>()
 
-    while (rs.next()) {
-        results.add(readRow(rs))
+    while (next()) {
+        results.add(readRow(this))
     }
 
     return results

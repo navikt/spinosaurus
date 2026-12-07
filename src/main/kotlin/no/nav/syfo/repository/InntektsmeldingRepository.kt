@@ -42,17 +42,18 @@ class InntektsmeldingRepository(
         orgnr: String,
         behandlet: LocalDateTime,
     ) {
-        ds.connection.use {
-            val ps = it.prepareStatement(Statement.insert)
-            ps.setString(1, journalpostId)
-            ps.setString(2, orgnr)
-            ps.setTimestamp(3, behandlet.let(Timestamp::valueOf))
-            ps.setString(4, im.inntektsmeldingId.toString())
-            ps.setString(5, im.fnr.toString())
-            ps.setString(6, im.aktoerId)
-            ps.setString(7, im.data)
-
-            ps.executeQuery()
+        ds.connection.use { connection ->
+            connection
+                .prepareStatement(Statement.insert)
+                .also { ps ->
+                    ps.setString(1, journalpostId)
+                    ps.setString(2, orgnr)
+                    ps.setTimestamp(3, behandlet.let(Timestamp::valueOf))
+                    ps.setString(4, im.inntektsmeldingId.toString())
+                    ps.setString(5, im.fnr.toString())
+                    ps.setString(6, im.aktoerId)
+                    ps.setString(7, im.data)
+                }.executeQuery()
         }
     }
 
@@ -62,15 +63,13 @@ class InntektsmeldingRepository(
         } else {
             val inntektsmeldingIderArray = inntektsmeldingIder.map { it.toString() }.toTypedArray()
 
-            ds.connection.use {
-                val rs =
-                    it
-                        .prepareStatement(Statement.select)
-                        .apply {
-                            setArray(1, it.createArrayOf("text", inntektsmeldingIderArray))
-                        }.executeQuery()
-
-                resultLoop(rs, ResultSet::lesRad)
+            ds.connection.use { connection ->
+                connection
+                    .prepareStatement(Statement.select)
+                    .also { ps ->
+                        ps.setArray(1, connection.createArrayOf("text", inntektsmeldingIderArray))
+                    }.executeQuery()
+                    .mapRows(ResultSet::lesRad)
             }
         }
 }

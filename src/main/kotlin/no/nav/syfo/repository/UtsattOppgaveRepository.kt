@@ -53,15 +53,14 @@ class UtsattOppgaveRepositoryImp(
 ) : UtsattOppgaveRepository {
     override fun findByInntektsmeldingId(inntektsmeldingId: String): UtsattOppgaveEntitet? {
         val findByInntektsmeldingId = "SELECT * FROM UTSATT_OPPGAVE WHERE INNTEKTSMELDING_ID = ?;"
-        return ds.connection.use {
-            val res =
-                it
-                    .prepareStatement(findByInntektsmeldingId)
-                    .apply {
-                        setString(1, inntektsmeldingId)
-                    }.executeQuery()
-
-            resultLoop(res, ResultSet::lesRad).firstOrNull()
+        return ds.connection.use { connection ->
+            connection
+                .prepareStatement(findByInntektsmeldingId)
+                .also { ps ->
+                    ps.setString(1, inntektsmeldingId)
+                }.executeQuery()
+                .mapRows(ResultSet::lesRad)
+                .firstOrNull()
         }
     }
 
@@ -70,13 +69,14 @@ class UtsattOppgaveRepositoryImp(
         tilstand: Tilstand,
     ): List<UtsattOppgaveEntitet> {
         val queryString = " SELECT * FROM UTSATT_OPPGAVE WHERE TIMEOUT < ? AND TILSTAND = ?;"
-        return ds.connection.use {
-            val prepareStatement = it.prepareStatement(queryString)
-            prepareStatement.setTimestamp(1, Timestamp.valueOf(timeout))
-            prepareStatement.setString(2, tilstand.name)
-
-            val res = prepareStatement.executeQuery()
-            resultLoop(res, ResultSet::lesRad)
+        return ds.connection.use { connection ->
+            connection
+                .prepareStatement(queryString)
+                .also { ps ->
+                    ps.setTimestamp(1, Timestamp.valueOf(timeout))
+                    ps.setString(2, tilstand.name)
+                }.executeQuery()
+                .mapRows(ResultSet::lesRad)
         }
     }
 
@@ -87,22 +87,24 @@ class UtsattOppgaveRepositoryImp(
         RETURNING *;
             """.trimMargin()
 
-        return ds.connection.use {
-            val ps = it.prepareStatement(insertStatement)
-            ps.setString(1, uo.inntektsmeldingId.toString())
-            ps.setString(2, uo.arkivreferanse)
-            ps.setString(3, uo.fnr)
-            ps.setString(4, uo.aktørId)
-            ps.setString(5, uo.journalpostId)
-            ps.setTimestamp(6, Timestamp.valueOf(uo.timeout))
-            ps.setString(7, uo.tilstand.name)
-            ps.setString(8, uo.gosysOppgaveId)
-            ps.setTimestamp(9, Timestamp.valueOf(uo.oppdatert ?: LocalDateTime.now()))
-            ps.setBoolean(10, uo.speil)
-            ps.setBoolean(11, uo.utbetalingBruker)
-
-            val res = ps.executeQuery()
-            resultLoop(res, ResultSet::lesRad).first()
+        return ds.connection.use { connection ->
+            connection
+                .prepareStatement(insertStatement)
+                .also { ps ->
+                    ps.setString(1, uo.inntektsmeldingId.toString())
+                    ps.setString(2, uo.arkivreferanse)
+                    ps.setString(3, uo.fnr)
+                    ps.setString(4, uo.aktørId)
+                    ps.setString(5, uo.journalpostId)
+                    ps.setTimestamp(6, Timestamp.valueOf(uo.timeout))
+                    ps.setString(7, uo.tilstand.name)
+                    ps.setString(8, uo.gosysOppgaveId)
+                    ps.setTimestamp(9, Timestamp.valueOf(uo.oppdatert ?: LocalDateTime.now()))
+                    ps.setBoolean(10, uo.speil)
+                    ps.setBoolean(11, uo.utbetalingBruker)
+                }.executeQuery()
+                .mapRows(ResultSet::lesRad)
+                .first()
         }
     }
 
@@ -124,30 +126,35 @@ class UtsattOppgaveRepositoryImp(
             WHERE OPPGAVE_ID = ?
             """.trimMargin()
 
-        ds.connection.use {
-            val ps = it.prepareStatement(updateStatement)
-            ps.setString(1, uo.inntektsmeldingId.toString())
-            ps.setString(2, uo.arkivreferanse)
-            ps.setString(3, uo.fnr)
-            ps.setString(4, uo.aktørId)
-            ps.setString(5, uo.journalpostId)
-            ps.setTimestamp(6, Timestamp.valueOf(uo.timeout))
-            ps.setString(7, uo.tilstand.name)
-            ps.setString(8, uo.enhet)
-            ps.setString(9, uo.gosysOppgaveId)
-            ps.setTimestamp(10, Timestamp.valueOf(uo.oppdatert ?: LocalDateTime.now()))
-            ps.setBoolean(11, uo.speil)
-            ps.setBoolean(12, uo.utbetalingBruker)
-            ps.setInt(13, uo.id)
-            ps.executeUpdate()
-            return uo
+        ds.connection.use { connection ->
+            connection
+                .prepareStatement(updateStatement)
+                .also { ps ->
+                    ps.setString(1, uo.inntektsmeldingId.toString())
+                    ps.setString(2, uo.arkivreferanse)
+                    ps.setString(3, uo.fnr)
+                    ps.setString(4, uo.aktørId)
+                    ps.setString(5, uo.journalpostId)
+                    ps.setTimestamp(6, Timestamp.valueOf(uo.timeout))
+                    ps.setString(7, uo.tilstand.name)
+                    ps.setString(8, uo.enhet)
+                    ps.setString(9, uo.gosysOppgaveId)
+                    ps.setTimestamp(10, Timestamp.valueOf(uo.oppdatert ?: LocalDateTime.now()))
+                    ps.setBoolean(11, uo.speil)
+                    ps.setBoolean(12, uo.utbetalingBruker)
+                    ps.setInt(13, uo.id)
+                }.executeUpdate()
         }
+
+        return uo
     }
 
     override fun deleteAll() {
         val deleteStatement = "DELETE FROM UTSATT_OPPGAVE;"
-        ds.connection.use {
-            it.prepareStatement(deleteStatement).executeUpdate()
+        ds.connection.use { connection ->
+            connection
+                .prepareStatement(deleteStatement)
+                .executeUpdate()
         }
     }
 }
