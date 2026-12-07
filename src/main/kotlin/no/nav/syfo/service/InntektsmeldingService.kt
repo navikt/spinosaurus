@@ -59,7 +59,7 @@ class InntektsmeldingService(
 
     private fun hentInntektsmeldinger(inntektsmeldingIder: Set<UUID>): Map<UUID, Inntektsmelding> =
         repository.hentInntektsmeldinger(inntektsmeldingIder).associate {
-            // Fnr og aktør-ID kan være 'null' i 'data', men verdiene er alltid tilstede i egne kolonner
+            // Fnr og aktør-ID kan henholdsvis være tom streng og 'null' i 'data', men verdiene er alltid tilstede i egne kolonner
             val inntektsmelding =
                 it.data
                     .fromJson(JsonElement.serializer())
