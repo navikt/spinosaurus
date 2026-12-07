@@ -27,7 +27,7 @@ class InntektsmeldingServiceTest {
     private val ukjentId = UUID.randomUUID()
 
     @Test
-    fun `findById - inntektsmelding får aktør-ID og fnr fra entitetsobjektet`() {
+    fun `hentInntektsmelding - inntektsmelding får fnr og aktør-ID fra entitetsobjektet`() {
         val imId = UUID.randomUUID()
         val lagretIm =
             mockInntektsmeldingSpino()
