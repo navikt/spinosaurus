@@ -1,5 +1,7 @@
 package no.nav.syfo.producer
 
+import no.nav.helsearbeidsgiver.utils.json.parseJson
+import no.nav.helsearbeidsgiver.utils.json.toPretty
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
 import no.nav.inntektsmelding.kontrakt.serde.JacksonJsonConfig
@@ -7,40 +9,41 @@ import no.nav.inntektsmeldingkontrakt.Inntektsmelding
 import org.apache.kafka.clients.producer.KafkaProducer
 import org.apache.kafka.clients.producer.ProducerRecord
 
-private const val IM_VEDTAKSLOESNING_TOPIC = "helsearbeidsgiver.privat-sykepenger-inntektsmelding"
-private const val IM_BRUKER_TOPIC = "helsearbeidsgiver.inntektsmelding-bruker"
+private const val TOPIC_IM_VEDTAKSLOESNING = "helsearbeidsgiver.privat-sykepenger-inntektsmelding"
+private const val TOPIC_IM_BRUKER = "helsearbeidsgiver.inntektsmelding-bruker"
 
 class InntektsmeldingAivenProducer(
     producerProperties: Map<String, Any>,
 ) {
-    private val sikkerlogger = sikkerLogger()
     private val logger = logger()
-    val objectMapper = JacksonJsonConfig.opprettObjectMapper()
-    private val kafkaproducer = KafkaProducer<String, String>(producerProperties)
+    private val sikkerLogger = sikkerLogger()
+
+    private val objectMapper = JacksonJsonConfig.opprettObjectMapper()
+    private val kafkaProducer = KafkaProducer<String, String>(producerProperties)
 
     fun sendTilTopicForVedtaksloesning(inntektsmelding: Inntektsmelding) {
-        leggMottattInntektsmeldingPåTopic(inntektsmelding, IM_VEDTAKSLOESNING_TOPIC)
+        leggMottattInntektsmeldingPaaTopic(TOPIC_IM_VEDTAKSLOESNING, inntektsmelding)
     }
 
     fun sendTilTopicForBruker(inntektsmelding: Inntektsmelding) {
-        leggMottattInntektsmeldingPåTopic(inntektsmelding, IM_BRUKER_TOPIC)
+        leggMottattInntektsmeldingPaaTopic(TOPIC_IM_BRUKER, inntektsmelding)
     }
 
-    private fun leggMottattInntektsmeldingPåTopic(
-        inntektsmelding: Inntektsmelding,
+    private fun leggMottattInntektsmeldingPaaTopic(
         topic: String,
+        inntektsmelding: Inntektsmelding,
     ) {
-        val serialisertIM = serialiseringInntektsmelding(inntektsmelding)
-        sikkerlogger.info("Publiserer på $topic: $serialisertIM")
-        logger.info("Publiserer på $topic inntektsmelding med id ${inntektsmelding.inntektsmeldingId}")
-        kafkaproducer.send(
+        val imJson = objectMapper.writeValueAsString(inntektsmelding)
+
+        logger.info("Publiserer på '$topic' inntektsmelding med ID '${inntektsmelding.inntektsmeldingId}'.")
+        sikkerLogger.info("Publiserer på '$topic':\n${imJson.parseJson().toPretty()}")
+
+        kafkaProducer.send(
             ProducerRecord(
                 topic,
                 inntektsmelding.arbeidstakerFnr,
-                serialisertIM,
+                imJson,
             ),
         )
     }
-
-    fun serialiseringInntektsmelding(inntektsmelding: Inntektsmelding): String = objectMapper.writeValueAsString(inntektsmelding)
 }

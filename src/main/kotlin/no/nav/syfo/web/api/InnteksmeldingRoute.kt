@@ -11,7 +11,6 @@ import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
 import no.nav.syfo.mapping.mapInntektsmeldingKontrakt
 import no.nav.syfo.service.InntektsmeldingService
-import no.nav.syfo.util.InntektsmeldingJsonMapper
 import java.util.UUID
 
 fun Route.syfoinntektsmelding(inntektsmeldingService: InntektsmeldingService) {
@@ -25,15 +24,13 @@ fun Route.syfoinntektsmelding(inntektsmeldingService: InntektsmeldingService) {
         logger().debug("Fikk request om å hente inntektsmelding med id: $inntektsmeldingId")
 
         try {
-            val dto = inntektsmeldingService.findById(inntektsmeldingId)
-            if (dto != null) {
-                val inntektsmelding = InntektsmeldingJsonMapper.fromJson(dto.data, dto.fnr, dto.aktoerId)
-
+            val inntektsmelding = inntektsmeldingService.hentInntektsmelding(inntektsmeldingId)
+            if (inntektsmelding != null) {
                 val mappedInntektsmelding =
                     mapInntektsmeldingKontrakt(
-                        arbeidstakerAktoerId = dto.aktoerId,
+                        arbeidstakerAktoerId = inntektsmelding.aktorId,
                         arkivreferanse = inntektsmelding.arkivRefereranse,
-                        inntektsmeldingId = dto.uuid,
+                        inntektsmeldingId = inntektsmeldingId,
                         inntektsmelding = inntektsmelding,
                     )
 

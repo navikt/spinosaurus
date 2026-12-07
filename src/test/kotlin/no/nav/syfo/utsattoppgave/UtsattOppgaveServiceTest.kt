@@ -11,6 +11,7 @@ import no.nav.syfo.client.oppgave.OppgaveService
 import no.nav.syfo.domain.OppgaveResultat
 import no.nav.syfo.dto.Tilstand
 import no.nav.syfo.isEqualNullSafe
+import no.nav.syfo.mockInntektsmeldingSpino
 import no.nav.syfo.service.BehandlendeEnhetService
 import no.nav.syfo.service.InntektsmeldingService
 import org.junit.jupiter.api.BeforeEach
@@ -42,7 +43,7 @@ class UtsattOppgaveServiceTest {
         every { utsattOppgaveDAO.finn(any()) } returns oppgave
         coEvery { oppgaveService.opprettOppgave(any(), any(), any(), any()) } returns OppgaveResultat(Random.nextInt(), false, false)
         every { behandlendeEnhetService.gjelderUtland(any()) } returns false
-        every { inntektsmeldingService.findById(any()) } returns UtsattOppgaveTestData.inntektsmeldingEntitet
+        every { inntektsmeldingService.hentInntektsmelding(any()) } returns mockInntektsmeldingSpino()
     }
 
     @Test
@@ -118,7 +119,7 @@ class UtsattOppgaveServiceTest {
 
     @Test
     fun `Oppretter Ikke Oppgave hvis begrunnelseRedusert = IkkeFravaer hvis oppgave utsatt`() {
-        every { inntektsmeldingService.findById(any()) } returns UtsattOppgaveTestData.inntektsmeldingEntitetIkkeFravaer
+        every { inntektsmeldingService.hentInntektsmelding(any()) } returns UtsattOppgaveTestData.inntektsmeldingIkkeFravaer
         val oppgaveOppdatering =
             OppgaveOppdatering(
                 UUID.randomUUID(),
@@ -133,7 +134,7 @@ class UtsattOppgaveServiceTest {
 
     @Test
     fun `Oppretter Ikke Oppgave hvis begrunnelseRedusert = IkkeFravaer og oppgave allerede forkastet`() {
-        every { inntektsmeldingService.findById(any()) } returns UtsattOppgaveTestData.inntektsmeldingEntitetIkkeFravaer
+        every { inntektsmeldingService.hentInntektsmelding(any()) } returns UtsattOppgaveTestData.inntektsmeldingIkkeFravaer
         val forkastetTidspunkt = LocalDateTime.of(2023, 4, 6, 9, 0)
         val forkastetOppgave = oppgave.copy(tilstand = Tilstand.Forkastet, oppdatert = forkastetTidspunkt)
         every { utsattOppgaveDAO.finn(any()) } returns forkastetOppgave

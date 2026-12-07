@@ -4,8 +4,8 @@ import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
 import java.util.UUID
 
 data class InntektsmeldingEntitet(
-    val uuid: UUID,
-    var aktoerId: String,
+    val inntektsmeldingId: UUID,
     val fnr: Fnr,
+    var aktoerId: String,
     var data: String,
 )

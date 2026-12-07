@@ -83,7 +83,7 @@ class InntektsmeldingConsumer(
         logger.info("InntektsmeldingConsumer: Mottar record med key: $key fra Simba}")
         val meldingFraSimba = json.fromJson(JournalfoertInntektsmelding.serializer())
 
-        val im = inntektsmeldingService.findById(meldingFraSimba.inntektsmelding.id)
+        val im = inntektsmeldingService.hentInntektsmelding(meldingFraSimba.inntektsmelding.id)
         if (im != null) {
             logger.info("InntektsmeldingConsumer: Behandler ikke ${meldingFraSimba.inntektsmelding.id}. Finnes allerede.")
         } else {
@@ -120,7 +120,7 @@ class InntektsmeldingConsumer(
                 aktørId = aktoerId,
                 journalpostId = journalpostId,
                 arkivreferanse = arkivReferanse,
-                inntektsmeldingId = inntektsmeldingFraSimba.id.toString(),
+                inntektsmeldingId = inntektsmeldingFraSimba.id,
                 tilstand = Tilstand.Utsatt,
                 timeout = timeout,
                 gosysOppgaveId = null,

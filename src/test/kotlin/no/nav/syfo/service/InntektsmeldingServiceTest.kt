@@ -1,7 +1,10 @@
 package no.nav.syfo.service
 
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.serialization.json.jsonObject
 import no.nav.helsearbeidsgiver.utils.json.toJson
 import no.nav.helsearbeidsgiver.utils.test.wrapper.genererGyldig
 import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
@@ -24,6 +27,39 @@ class InntektsmeldingServiceTest {
     private val ukjentId = UUID.randomUUID()
 
     @Test
+    fun `hentInntektsmelding - inntektsmelding får fnr og aktør-ID fra entitetsobjektet`() {
+        val imId = UUID.randomUUID()
+        val lagretIm =
+            mockInntektsmeldingSpino()
+                .copy(
+                    fnr = "mock-fnr",
+                    aktorId = "mock-aktorId",
+                )
+        val lagretImUtenAktoerId =
+            lagretIm
+                .toJson(Inntektsmelding.serializer())
+                .jsonObject
+                .minus(Inntektsmelding::aktorId.name)
+                .toJson()
+        val imEntitet =
+            InntektsmeldingEntitet(
+                inntektsmeldingId = imId,
+                fnr = Fnr.genererGyldig(),
+                aktoerId = "aktoerId-4154",
+                data = lagretImUtenAktoerId.toString(),
+            )
+
+        every { repository.hentInntektsmeldinger(setOf(imId)) } returns listOf(imEntitet)
+
+        service.hentInntektsmelding(imId).shouldNotBeNull().also {
+            it.fnr shouldBe imEntitet.fnr.verdi
+            it.aktorId shouldBe imEntitet.aktoerId
+            it.arkivRefereranse shouldBe lagretIm.arkivRefereranse
+            it.mottattDato shouldBe lagretIm.mottattDato
+        }
+    }
+
+    @Test
     fun `hentRefusjonskrav - ukjent id utelates og duplikate ider slaas sammen`() {
         val im =
             mockInntektsmeldingSpino().copy(
@@ -32,12 +68,12 @@ class InntektsmeldingServiceTest {
             )
         val entitet =
             InntektsmeldingEntitet(
-                uuid = kjentId,
+                inntektsmeldingId = kjentId,
                 aktoerId = "aktor",
                 fnr = Fnr.genererGyldig(),
                 data = im.toJson(Inntektsmelding.serializer()).toString(),
             )
-        every { repository.findByIds(setOf(kjentId, ukjentId)) } returns listOf(entitet)
+        every { repository.hentInntektsmeldinger(setOf(kjentId, ukjentId)) } returns listOf(entitet)
 
         val resultat = service.hentRefusjonskrav(setOf(kjentId, ukjentId, kjentId))
 
@@ -50,12 +86,12 @@ class InntektsmeldingServiceTest {
         val im = mockInntektsmeldingSpino().copy(refusjon = Refusjon(), endringerIRefusjon = emptyList())
         val imEntitet =
             InntektsmeldingEntitet(
-                uuid = kjentId,
+                inntektsmeldingId = kjentId,
                 fnr = Fnr.genererGyldig(),
                 aktoerId = "aktoerId",
                 data = im.toJson(Inntektsmelding.serializer()).toString(),
             )
-        every { repository.findByIds(setOf(kjentId)) } returns listOf(imEntitet)
+        every { repository.hentInntektsmeldinger(setOf(kjentId)) } returns listOf(imEntitet)
 
         val resultat = service.hentRefusjonskrav(setOf(kjentId))
 
@@ -64,7 +100,7 @@ class InntektsmeldingServiceTest {
 
     @Test
     fun `hentRefusjonskrav - tom liste gir tom liste`() {
-        every { repository.findByIds(emptySet()) } returns emptyList()
+        every { repository.hentInntektsmeldinger(emptySet()) } returns emptyList()
         assertTrue(service.hentRefusjonskrav(emptySet()).isEmpty())
     }
 }
