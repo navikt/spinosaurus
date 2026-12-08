@@ -15,41 +15,41 @@ import no.nav.syfo.utsattoppgave.UtsattOppgaveDTO
 import no.nav.syfo.utsattoppgave.UtsattOppgaveService
 import no.nav.syfo.utsattoppgave.tilHandling
 import org.apache.kafka.clients.consumer.KafkaConsumer
-import org.apache.kafka.common.serialization.StringDeserializer
 import java.time.Duration
 import java.time.LocalDateTime
 
 class UtsattOppgaveConsumer(
     props: Map<String, Any>,
     topicName: String,
-    val bakgrunnsjobbRepo: BakgrunnsjobbRepository,
-    val utsattOppgaveService: UtsattOppgaveService,
+    private val bakgrunnsjobbRepo: BakgrunnsjobbRepository,
+    private val utsattOppgaveService: UtsattOppgaveService,
 ) : ReadynessComponent,
     LivenessComponent {
-    private val consumer: KafkaConsumer<String, String> = KafkaConsumer(props, StringDeserializer(), StringDeserializer())
-    private val logger = this.logger()
-    private val sikkerlogger = sikkerLogger()
-    private var ready = false
-    private var error = false
+    private val logger = logger()
+    private val sikkerLogger = sikkerLogger()
+
+    private var isReady = false
+    private var hasError = false
+    private val consumer = KafkaConsumer<String, String>(props)
 
     init {
-        logger.info("Subscriber til topic $topicName ...")
+        logger.info("Lytter på topic '$topicName'.")
         consumer.subscribe(listOf(topicName))
     }
 
-    fun setIsReady(ready: Boolean) {
-        this.ready = ready
+    fun setIsReady(isReady: Boolean) {
+        this.isReady = isReady
     }
 
-    fun setIsError(isError: Boolean) {
-        this.error = isError
+    fun setHasError(hasError: Boolean) {
+        this.hasError = hasError
     }
 
     fun start() {
-        logger.info("Starter å lytte på UtsattOppgave...")
+        logger.info("Starter UtsattOppgaveConsumer...")
         consumer.use { con ->
             setIsReady(true)
-            while (!error) {
+            while (!hasError) {
                 val records = con.poll(Duration.ofMillis(1000))
                 records.forEach { record ->
                     logger.info("Record offset: ${record.offset()}")
@@ -65,13 +65,17 @@ class UtsattOppgaveConsumer(
                     } catch (e: Throwable) {
                         "Klarte ikke behandle UtsattOppgave. Stopper lytting!".also {
                             logger.error(it)
-                            sikkerlogger.error(it, e)
+                            sikkerLogger.error(it, e)
                         }
-                        setIsError(true)
+                        setHasError(true)
                     }
                 }
             }
         }
+    }
+
+    fun stop() {
+        consumer.close()
     }
 
     fun behandle(
@@ -102,13 +106,13 @@ class UtsattOppgaveConsumer(
     }
 
     override suspend fun runReadynessCheck() {
-        if (!ready) {
+        if (!isReady) {
             throw IllegalStateException("Lytting er ikke klar ennå")
         }
     }
 
     override suspend fun runLivenessCheck() {
-        if (error) {
+        if (hasError) {
             throw IllegalStateException("Det har oppstått en feil og slutter å lytte")
         }
     }

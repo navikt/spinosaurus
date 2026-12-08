@@ -1,5 +1,7 @@
 package no.nav.syfo.client.norg2
 
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -10,38 +12,37 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.runBlocking
 import no.nav.helsearbeidsgiver.utils.test.json.removeJsonWhitespace
 import no.nav.syfo.util.configure
-import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class Norg2ClientTest {
     @Test
     fun `hent behandlende enhet`() {
-        runBlocking {
-            val norg2Client = Norg2Client("url", mockClient(responseJsonMedEnhet))
+        val norg2Client = Norg2Client("url", mockClient(responseJsonMedEnhet))
 
-            val behandlendeEnhet =
+        val behandlendeEnhet =
+            runBlocking {
                 norg2Client.hentBehandlendeEnhet(
                     diskresjonskode = "Cøliaki",
                     geografiskOmraade = "Narnia",
                 )
+            }
 
-            assertThat(behandlendeEnhet).isEqualTo("1234")
-        }
+        behandlendeEnhet shouldBe "1234"
     }
 
     @Test
     fun `finner ikke behandlende enhet`() {
-        runBlocking {
-            val norg2Client = Norg2Client("url", mockClient("[]"))
+        val norg2Client = Norg2Client("url", mockClient("[]"))
 
-            val behandlendeEnhet =
+        val behandlendeEnhet =
+            runBlocking {
                 norg2Client.hentBehandlendeEnhet(
                     diskresjonskode = "Cøliaki",
                     geografiskOmraade = "Narnia",
                 )
+            }
 
-            assertThat(behandlendeEnhet).isEqualTo(null)
-        }
+        behandlendeEnhet.shouldBeNull()
     }
 }
 

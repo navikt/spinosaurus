@@ -9,7 +9,7 @@ import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
 import java.net.InetAddress
 
-class LeaderElectionManager(
+class LeaderElectionClient(
     private val url: String,
     private val httpClient: HttpClient,
 ) {
@@ -22,7 +22,7 @@ class LeaderElectionManager(
 
             electedPod.name == InetAddress.getLocalHost().hostName
         } catch (e: Exception) {
-            "Feil ved henting av leader status".also {
+            "Feil ved henting av podlederstatus.".also {
                 logger().error(it)
                 sikkerLogger().error(it, e)
             }

@@ -9,7 +9,7 @@ import no.nav.helsearbeidsgiver.utils.json.toJson
 import no.nav.helsearbeidsgiver.utils.json.toPretty
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
-import no.nav.syfo.behandling.FantIkkeAktørException
+import no.nav.syfo.behandling.FantIkkeAktoerException
 import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
 import no.nav.syfo.dto.Tilstand
 import no.nav.syfo.dto.UtsattOppgaveEntitet
@@ -36,30 +36,23 @@ class InntektsmeldingConsumer(
     private val inntektsmeldingAivenProducer: InntektsmeldingAivenProducer,
 ) : ReadynessComponent,
     LivenessComponent {
-    private val consumer = KafkaConsumer<String, String>(props)
-    private var ready = false
-    private var error = false
     private val logger = logger()
-    private val sikkerlogger = sikkerLogger()
+    private val sikkerLogger = sikkerLogger()
+
+    private var isReady = false
+    private var hasError = false
+    private val consumer = KafkaConsumer<String, String>(props)
 
     init {
-        logger.info("Lytter på topic $topicName")
+        logger.info("Lytter på topic '$topicName'.")
         consumer.subscribe(listOf(topicName))
     }
 
-    private fun setIsReady() {
-        this.ready = true
-    }
-
-    private fun setIsError() {
-        this.error = true
-    }
-
     fun start() {
-        sikkerlogger.info("Starter InntektsmeldingConsumer...")
+        logger.info("Starter InntektsmeldingConsumer...")
         consumer.use {
-            setIsReady()
-            while (!error) {
+            isReady = true
+            while (!hasError) {
                 it
                     .poll(Duration.ofMillis(100))
                     .forEach { record ->
@@ -67,19 +60,23 @@ class InntektsmeldingConsumer(
                             behandleRecord(record)
                             it.commitSync()
                         } catch (e: Throwable) {
-                            sikkerlogger.error("InntektsmeldingConsumer: Klarte ikke behandle: ${record.value()}", e)
+                            sikkerLogger.error("InntektsmeldingConsumer: Klarte ikke behandle: ${record.value()}", e)
                             logger.error("InntektsmeldingConsumer: Klarte ikke behandle hendelse. Stopper lytting!")
-                            setIsError()
+                            hasError = true
                         }
                     }
             }
         }
     }
 
+    fun stop() {
+        consumer.close()
+    }
+
     private fun behandleRecord(record: ConsumerRecord<String, String>) {
         val key = record.key()
         val json = record.value().parseJson()
-        sikkerlogger.info("InntektsmeldingConsumer: Mottar record med key: $key fra Simba.\n${json.toPretty()}")
+        sikkerLogger.info("InntektsmeldingConsumer: Mottar record med key: $key fra Simba.\n${json.toPretty()}")
         logger.info("InntektsmeldingConsumer: Mottar record med key: $key fra Simba}")
         val meldingFraSimba = json.fromJson(JournalfoertInntektsmelding.serializer())
 
@@ -145,29 +142,29 @@ class InntektsmeldingConsumer(
         }
     }
 
-    private fun hentAktoerIdFraPdl(identitetsnummer: String): String {
+    private fun hentAktoerIdFraPdl(fnr: String): String {
         val aktoerId =
             runBlocking {
-                pdlClient.hentAktoerID(identitetsnummer)
+                pdlClient.hentAktoerID(fnr)
             }
 
         return if (aktoerId == null) {
-            logger.error("Fant ikke aktørId!")
-            sikkerlogger.error("Fant ikke aktøren for: $identitetsnummer")
-            throw FantIkkeAktørException(null)
+            logger.error("Fant ikke aktør-ID.")
+            sikkerLogger.error("Fant ikke aktør-ID for '$fnr'.")
+            throw FantIkkeAktoerException(null)
         } else {
             aktoerId
         }
     }
 
     override suspend fun runReadynessCheck() {
-        if (!ready) {
+        if (!isReady) {
             throw IllegalStateException("Lytting på hendelser er ikke klar ennå")
         }
     }
 
     override suspend fun runLivenessCheck() {
-        if (error) {
+        if (hasError) {
             throw IllegalStateException("Det har oppstått en feil og slutter å lytte på hendelser")
         }
     }

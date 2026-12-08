@@ -64,7 +64,7 @@ class UtsattOppgaveConsumerTest {
 
     @Test
     fun `Helsesjekk - liveness - skal gi feilmelding når feil oppstår`() {
-        consumer.setIsError(true)
+        consumer.setHasError(true)
         assertThrows<IllegalStateException> {
             runBlocking {
                 consumer.runLivenessCheck()
@@ -74,7 +74,7 @@ class UtsattOppgaveConsumerTest {
 
     @Test
     fun `Helsesjekk - liveness - skal ikke gi feilmelding når alt virker`() {
-        consumer.setIsError(false)
+        consumer.setHasError(false)
         runBlocking {
             consumer.runLivenessCheck()
         }
