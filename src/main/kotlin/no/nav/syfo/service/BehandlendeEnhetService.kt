@@ -5,8 +5,8 @@ import no.nav.helsearbeidsgiver.pdl.PdlClient
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
 import no.nav.helsearbeidsgiver.utils.pipe.ifTrue
+import no.nav.syfo.Metrikk
 import no.nav.syfo.client.norg2.Norg2Client
-import no.nav.syfo.util.Metrikk
 
 private const val SYKEPENGER_UTLAND = "4474"
 

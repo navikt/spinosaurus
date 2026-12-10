@@ -1,8 +1,13 @@
-package no.nav.syfo.util
+package no.nav.syfo
 
 import io.prometheus.client.Counter
 
 object Metrikk {
+    private val feiletJobb =
+        metrikk(
+            "feilet_jobb",
+            "Counts the number of permanently failed jobs",
+        )
     private val inntektsmeldingSykepengerUtland =
         metrikk(
             "sykepenger_utland",
@@ -44,6 +49,8 @@ object Metrikk {
             "utsatt_oppgave_irrelevant",
             "Irrelevant dokumentid",
         )
+
+    fun tellFeiletJobb() = feiletJobb.labels("info").inc()
 
     fun tellInntektsmeldingSykepengerUtland() = inntektsmeldingSykepengerUtland.labels("info").inc()
 

@@ -7,15 +7,15 @@ open class BehandlingException(
 ) : RuntimeException(message, cause)
 
 // AktorClient
-open class AktørException(
+open class AktoerException(
     feiltype: Feiltype,
     message: String,
     causedBy: Exception?,
 ) : BehandlingException(feiltype, message, causedBy)
 
-class FantIkkeAktørException(
+class FantIkkeAktoerException(
     causedBy: java.lang.Exception?,
-) : AktørException(
+) : AktoerException(
         Feiltype.AKTØR_IKKE_FUNNET,
         "Fant ikke aktørId",
         causedBy,

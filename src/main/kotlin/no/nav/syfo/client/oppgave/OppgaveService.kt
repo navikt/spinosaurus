@@ -10,11 +10,11 @@ import no.nav.helsearbeidsgiver.oppgave.domain.Statuskategori
 import no.nav.helsearbeidsgiver.oppgave.domain.Tema
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
+import no.nav.syfo.Metrikk
 import no.nav.syfo.behandling.HentOppgaveException
 import no.nav.syfo.behandling.OpprettOppgaveException
 import no.nav.syfo.domain.OppgaveResultat
 import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
-import no.nav.syfo.util.Metrikk
 import no.nav.syfo.utsattoppgave.BehandlingsKategori
 import java.time.DayOfWeek
 import java.time.LocalDate

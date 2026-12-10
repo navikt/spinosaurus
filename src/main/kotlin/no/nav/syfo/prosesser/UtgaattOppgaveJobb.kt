@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import no.nav.hag.utils.bakgrunnsjobb.RecurringJob
 import no.nav.helsearbeidsgiver.utils.log.MdcUtils
+import no.nav.syfo.Metrikk
 import no.nav.syfo.behandling.OpprettOppgaveException
 import no.nav.syfo.client.oppgave.OppgaveService
 import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
@@ -11,41 +12,44 @@ import no.nav.syfo.dto.Tilstand
 import no.nav.syfo.dto.UtsattOppgaveEntitet
 import no.nav.syfo.service.BehandlendeEnhetService
 import no.nav.syfo.service.InntektsmeldingService
-import no.nav.syfo.util.Metrikk
 import no.nav.syfo.utsattoppgave.BehandlingsKategori
 import no.nav.syfo.utsattoppgave.UtsattOppgaveDAO
 import no.nav.syfo.utsattoppgave.finnBehandlingsKategori
 import no.nav.syfo.utsattoppgave.opprettOppgaveIGosys
 import org.slf4j.LoggerFactory
-import java.time.Duration
 import java.time.LocalDateTime
+import kotlin.time.Duration.Companion.hours
 
-class FinnAlleUtgaandeOppgaverProcessor(
+class UtgaattOppgaveJobb(
     private val utsattOppgaveDAO: UtsattOppgaveDAO,
     private val oppgaveService: OppgaveService,
     private val behandlendeEnhetService: BehandlendeEnhetService,
     private val inntektsmeldingService: InntektsmeldingService,
-) : RecurringJob(CoroutineScope(Dispatchers.IO), Duration.ofHours(6).toMillis()) {
+    private val isPodLeader: () -> Boolean,
+) : RecurringJob(6.hours, CoroutineScope(Dispatchers.IO)) {
     private val sikkerlogger = LoggerFactory.getLogger("tjenestekall")
 
-    override fun doJob(): Unit =
-        MdcUtils.withCallIdAsUuid {
-            logger.info("Finner alle utgåtte oppgaver")
-            utsattOppgaveDAO
-                .finnAlleUtgaatteOppgaver()
-                .forEach { oppgaveEntitet ->
-                    val inntektsmelding = inntektsmeldingService.hentInntektsmelding(oppgaveEntitet.inntektsmeldingId)
-                    if (inntektsmelding != null) {
-                        oppdaterOppgave(oppgaveEntitet, inntektsmelding)
-                    } else {
-                        "Fant ikke inntektsmelding for utsatt oppgave: ${oppgaveEntitet.arkivreferanse}".also {
-                            logger.error(it)
-                            sikkerlogger.error(it)
+    override fun doJob() {
+        if (isPodLeader()) {
+            MdcUtils.withCallIdAsUuid {
+                logger.info("Finner alle utgåtte oppgaver")
+                utsattOppgaveDAO
+                    .finnAlleUtgaatteOppgaver()
+                    .forEach { oppgaveEntitet ->
+                        val inntektsmelding = inntektsmeldingService.hentInntektsmelding(oppgaveEntitet.inntektsmeldingId)
+                        if (inntektsmelding != null) {
+                            oppdaterOppgave(oppgaveEntitet, inntektsmelding)
+                        } else {
+                            "Fant ikke inntektsmelding for utsatt oppgave: ${oppgaveEntitet.arkivreferanse}".also {
+                                logger.error(it)
+                                sikkerlogger.error(it)
+                            }
+                            return@forEach
                         }
-                        return@forEach
                     }
-                }
+            }
         }
+    }
 
     private fun oppdaterOppgave(
         oppgaveEntitet: UtsattOppgaveEntitet,

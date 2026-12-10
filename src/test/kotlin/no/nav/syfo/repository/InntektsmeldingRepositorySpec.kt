@@ -1,5 +1,7 @@
 package no.nav.syfo.repository
 
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.string.shouldContain
 import no.nav.helsearbeidsgiver.utils.json.toJson
 import no.nav.helsearbeidsgiver.utils.test.wrapper.genererGyldig
@@ -7,7 +9,6 @@ import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
 import no.nav.syfo.domain.inntektsmelding.Inntektsmelding
 import no.nav.syfo.dto.InntektsmeldingEntitet
 import no.nav.syfo.mockInntektsmeldingSpino
-import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
@@ -40,8 +41,8 @@ class InntektsmeldingRepositorySpec : WithPostgresContainer() {
             )
         }
         val resultat = repository.hentInntektsmeldinger(setOf(ids[0], ids[2], UUID.randomUUID()))
-        assertThat(resultat.map { it.inntektsmeldingId }).containsExactlyInAnyOrder(ids[0], ids[2])
-        assertThat(repository.hentInntektsmeldinger(emptySet())).isEmpty()
+        resultat.map { it.inntektsmeldingId } shouldContainExactly listOf(ids[0], ids[2])
+        repository.hentInntektsmeldinger(emptySet()).shouldBeEmpty()
     }
 
     @Test

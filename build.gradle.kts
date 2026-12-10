@@ -94,7 +94,6 @@ repositories {
 
 dependencies {
     val apacheKafkaStreamsVersion = project.property("apacheKafkaStreamsVersion") as String
-    val assertJVersion = project.property("assertJVersion") as String
     val bakgrunnsjobbVersion = project.property("bakgrunnsjobbVersion") as String
     val cxfVersion = project.property("cxfVersion") as String
     val flywayVersion = project.property("flywayVersion") as String
@@ -165,7 +164,6 @@ dependencies {
     testImplementation("io.kotest:kotest-runner-junit5:$kotestVersion")
     testImplementation("io.ktor:ktor-client-mock:$ktorVersion")
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
-    testImplementation("org.assertj:assertj-core:$assertJVersion")
     testImplementation("org.junit.jupiter:junit-jupiter-api:$junitJupiterVersion")
     testImplementation("org.junit.jupiter:junit-jupiter-params:$junitJupiterVersion")
     testImplementation("org.testcontainers:testcontainers-postgresql:$testcontainersVersion")

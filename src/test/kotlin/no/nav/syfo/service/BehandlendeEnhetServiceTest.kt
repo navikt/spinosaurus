@@ -1,5 +1,7 @@
 package no.nav.syfo.service
 
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.mockk.coEvery
 import io.mockk.mockk
 import no.nav.helsearbeidsgiver.pdl.PdlClient
@@ -9,7 +11,6 @@ import no.nav.helsearbeidsgiver.utils.test.date.januar
 import no.nav.helsearbeidsgiver.utils.test.wrapper.genererGyldig
 import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
 import no.nav.syfo.client.norg2.Norg2Client
-import org.assertj.core.api.Assertions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -24,8 +25,7 @@ class BehandlendeEnhetServiceTest {
         coEvery { pdlClient.fullPerson(mockFnr) } returns mockPerson
         coEvery { norg2Client.hentBehandlendeEnhet(any(), any()) } returns "4474"
 
-        val gjelderUtland = behandlendeEnhetService.gjelderUtland(mockFnr)
-        Assertions.assertThat(gjelderUtland).isEqualTo(true)
+        behandlendeEnhetService.gjelderUtland(mockFnr).shouldBeTrue()
     }
 
     @Test
@@ -33,8 +33,7 @@ class BehandlendeEnhetServiceTest {
         coEvery { pdlClient.fullPerson(mockFnr) } returns mockPerson
         coEvery { norg2Client.hentBehandlendeEnhet(any(), any()) } returns "0123"
 
-        val gjelderUtland = behandlendeEnhetService.gjelderUtland(mockFnr)
-        Assertions.assertThat(gjelderUtland).isEqualTo(false)
+        behandlendeEnhetService.gjelderUtland(mockFnr).shouldBeFalse()
     }
 
     @Test

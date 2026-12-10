@@ -1,39 +1,43 @@
 package no.nav.syfo.mapping
 
+import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
 import no.nav.helsearbeidsgiver.utils.json.fromJson
 import no.nav.helsearbeidsgiver.utils.test.date.april
 import no.nav.helsearbeidsgiver.utils.test.date.mars
+import no.nav.helsearbeidsgiver.utils.test.date.november
 import no.nav.helsearbeidsgiver.utils.test.json.removeJsonWhitespace
 import no.nav.inntektsmeldingkontrakt.Arbeidsgivertype
 import no.nav.syfo.domain.inntektsmelding.RapportertInntekt
 import no.nav.syfo.mockInntektsmeldingSpino
-import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class InntektsmeldingKontraktMapperKtTest {
     @Test
     fun skal_mappe_perioder() {
         val agp = mapArbeidsgiverperioder(mockInntektsmeldingSpino())
-        assertThat(agp.size).isEqualTo(2)
 
-        assertThat(agp[0].fom).isEqualTo(29.mars)
-        assertThat(agp[0].tom).isEqualTo(2.april)
-        assertThat(agp[1].fom).isEqualTo(6.april)
-        assertThat(agp[1].tom).isEqualTo(16.april)
+        agp shouldHaveSize 2
+
+        agp[0].fom shouldBe 29.mars
+        agp[0].tom shouldBe 2.april
+
+        agp[1].fom shouldBe 6.april
+        agp[1].tom shouldBe 16.april
     }
 
     @Test
     fun skal_finne_arbeidsgivertype_virksomhet() {
-        assertThat(mapArbeidsgivertype(mockInntektsmeldingSpino())).isEqualTo(Arbeidsgivertype.VIRKSOMHET)
+        mapArbeidsgivertype(mockInntektsmeldingSpino()) shouldBe Arbeidsgivertype.VIRKSOMHET
     }
 
     @Test
     fun skal_finne_arbeidsgivertype_privat() {
-        assertThat(
-            mapArbeidsgivertype(
-                mockInntektsmeldingSpino().copy(arbeidsgiverOrgnummer = null, arbeidsgiverPrivatFnr = "00"),
-            ),
-        ).isEqualTo(Arbeidsgivertype.PRIVAT)
+        mapArbeidsgivertype(
+            mockInntektsmeldingSpino().copy(arbeidsgiverOrgnummer = null, arbeidsgiverPrivatFnr = "00"),
+        ) shouldBe Arbeidsgivertype.PRIVAT
     }
 
     @Test
@@ -54,10 +58,11 @@ class InntektsmeldingKontraktMapperKtTest {
             """.removeJsonWhitespace()
                 .fromJson(RapportertInntekt.serializer())
 
-        assertThat(rapportertInntekt.endringAarsakerData).isNotEmpty()
-        assertThat(rapportertInntekt.endringAarsakerData.first().aarsak).isEqualTo("NyStillingsprosent")
-        assertThat(rapportertInntekt.endringAarsakerData.first().gjelderFra).isEqualTo("2024-11-01")
-        assertThat(rapportertInntekt.endringAarsakerData.first().bleKjent).isNull()
-        assertThat(rapportertInntekt.endringAarsakerData.first().perioder).isNull()
+        rapportertInntekt.endringAarsakerData.firstOrNull().shouldNotBeNull().also { endringAarsak ->
+            endringAarsak.aarsak shouldBe "NyStillingsprosent"
+            endringAarsak.gjelderFra shouldBe 1.november(2024)
+            endringAarsak.bleKjent.shouldBeNull()
+            endringAarsak.perioder.shouldBeNull()
+        }
     }
 }

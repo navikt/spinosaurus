@@ -6,6 +6,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import no.nav.helsearbeidsgiver.utils.test.date.april
 import no.nav.syfo.UtsattOppgaveTestData
 import no.nav.syfo.client.oppgave.OppgaveService
 import no.nav.syfo.domain.OppgaveResultat
@@ -20,23 +21,23 @@ import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
 import kotlin.random.Random
 
-class FinnAlleUtgaandeOppgaverProcessorTest {
+class UtgaattOppgaveJobbTest {
     val utsattOppgaveDAO: UtsattOppgaveDAO = mockk(relaxed = true)
     val oppgaveService: OppgaveService = mockk(relaxed = true)
     val behandlendeEnhetService: BehandlendeEnhetService = mockk(relaxed = true)
     val inntektsmeldingService: InntektsmeldingService = mockk(relaxed = true)
 
-    val processor =
-
-        FinnAlleUtgaandeOppgaverProcessor(
+    val utgaattOppgaveJobb =
+        UtgaattOppgaveJobb(
             utsattOppgaveDAO = utsattOppgaveDAO,
             oppgaveService = oppgaveService,
             behandlendeEnhetService = behandlendeEnhetService,
             inntektsmeldingService = inntektsmeldingService,
+            isPodLeader = { true },
         )
 
     val oppgave = UtsattOppgaveTestData.oppgave
-    val timeout = LocalDateTime.of(2023, 4, 6, 9, 0)
+    val timeout: LocalDateTime = 6.april(2023).atTime(9, 0)
 
     @BeforeEach
     fun setup() {
@@ -49,7 +50,7 @@ class FinnAlleUtgaandeOppgaverProcessorTest {
 
     @Test
     fun `Oppretter oppgave ved timout og lagrer tilstand OpprettetTimeout`() {
-        processor.doJob()
+        utgaattOppgaveJobb.doJob()
         verify {
             utsattOppgaveDAO.oppdater(
                 match {
@@ -66,7 +67,7 @@ class FinnAlleUtgaandeOppgaverProcessorTest {
     @Test
     fun `Oppretter ikke oppgave ved timeout hvis begrunnelseRedusert = IkkeFravaer`() {
         every { inntektsmeldingService.hentInntektsmelding(any()) } returns UtsattOppgaveTestData.inntektsmeldingIkkeFravaer
-        processor.doJob()
+        utgaattOppgaveJobb.doJob()
         verify {
             utsattOppgaveDAO.oppdater(
                 match { it.tilstand == Tilstand.Forkastet && !it.speil && it.timeout.isEqual(timeout) && !it.oppdatert.isEqualNullSafe(oppgave.oppdatert) },
