@@ -1,6 +1,6 @@
 val version = "1.0"
-val mainClass = "no.nav.syfo.AppKt"
-val group = "no.nav.syfo"
+val mainClass = "no.nav.hag.spinosaurus.AppKt"
+val group = "no.nav.hag.spinosaurus"
 
 plugins {
     kotlin("jvm")
