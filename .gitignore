@@ -1,15 +1,5 @@
-.idea
-*.iml
-application-local.properties
-application-local.yaml
-bootstrap-local.yaml
-transaction-logs
-target
 .gradle
+.idea
 .kotlin
-/build/
-/syfoinntektsmelding.ipr
-/syfoinntektsmelding.iws
-out/
+build
 .DS_Store
-application-local.yml
