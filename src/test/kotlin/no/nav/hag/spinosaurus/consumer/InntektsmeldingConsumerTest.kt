@@ -61,8 +61,12 @@ class InntektsmeldingConsumerTest {
 
         verify {
             utsattOppgaveService.opprett(
+                any(),
+                any(),
+                im.sykmeldt.fnr,
+                any(),
                 match {
-                    it.timeout.isEqual(timeoutNowPlusForsinkelse)
+                    it.isEqual(timeoutNowPlusForsinkelse)
                 },
             )
         }
@@ -82,8 +86,12 @@ class InntektsmeldingConsumerTest {
 
         verify {
             utsattOppgaveService.opprett(
+                any(),
+                any(),
+                im.sykmeldt.fnr,
+                any(),
                 match {
-                    it.timeout.isEqual(timeoutNow)
+                    it.isEqual(timeoutNow)
                 },
             )
         }
