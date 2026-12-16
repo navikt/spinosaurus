@@ -96,7 +96,7 @@ class UtsattOppgaveService(
         inntektsmelding: Inntektsmelding,
     ) {
         val gjelderUtland = behandlendeEnhetService.gjelderUtland(oppgave.fnr)
-        val behandlingsKategori = finnBehandlingsKategori(inntektsmelding, oppgave.speil, gjelderUtland)
+        val behandlingsKategori = finnBehandlingsKategori(inntektsmelding, gjelderSpeil, gjelderUtland)
         if (behandlingsKategori != BehandlingsKategori.IKKE_FRAVAER) {
             val resultat = oppgaveService.opprettOppgaveIGosys(oppgave, behandlingsKategori, inntektsmelding)
 
