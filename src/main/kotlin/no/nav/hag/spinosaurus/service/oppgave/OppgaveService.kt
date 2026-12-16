@@ -1,7 +1,6 @@
 package no.nav.hag.spinosaurus.service.oppgave
 
 import no.nav.hag.spinosaurus.Metrikk
-import no.nav.hag.spinosaurus.client.oppgave.lagInntektsmeldingOppgaveBeskrivelse
 import no.nav.hag.spinosaurus.domain.BehandlingsKategori
 import no.nav.hag.spinosaurus.domain.OppgaveResultat
 import no.nav.hag.spinosaurus.domain.inntektsmelding.Inntektsmelding

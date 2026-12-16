@@ -17,11 +17,11 @@ Illustrasjonen viser inntektsmeldingen i sin helhet
 Applikasjonen er laget med tanke på aldri miste noen inntektsmeldinger. Dette er løst med disse tiltakene:
 
 #### Oppgave
-[FeiletUtsattOppgaveMeldingProsessor](/src/main/kotlin/no/nav/hag/spinosaurus/recurring/FeiletUtsattOppgaveMeldingProsessor) henter
+[FeiletUtsattOppgaveMeldingProsessor](src/main/kotlin/no/nav/hag/spinosaurus/recurring/FeiletUtsattOppgaveMeldingProsessor.kt) henter
 ut oppgaver fra køen og sjekker tilstanden. Dersom tilstanden er satt i å opprette blir det opprettet en Gosys-oppgave.
 
 ## Varsling om oppgave status
-[UtsattOppgaveConsumer](/src/main/kotlin/no/nav/hag/spinosaurus/consumer/UtsattOppgaveConsumer) lytter på en Kafka kø om det
+[UtsattOppgaveConsumer](src/main/kotlin/no/nav/hag/spinosaurus/consumer/UtsattOppgaveConsumer.kt) lytter på en Kafka kø om det
 er oppgaver som skal forkastes eller utsettes. Oppgaver som blir funnet her endrer tilstanden
 i køen for Oppgave i avsnittet over.
 

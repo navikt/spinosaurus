@@ -10,7 +10,6 @@ import no.nav.hag.spinosaurus.domain.BehandlingsKategori
 import no.nav.hag.spinosaurus.domain.OppgaveResultat
 import no.nav.hag.spinosaurus.exception.OpprettOppgaveException
 import no.nav.hag.spinosaurus.mockInntektsmeldingSpino
-import no.nav.hag.spinosaurus.service.oppgave.OppgaveService
 import no.nav.hag.spinosaurus.service.opprettOppgaveIGosys
 import no.nav.helsearbeidsgiver.oppgave.OppgaveClient
 import no.nav.helsearbeidsgiver.oppgave.domain.Behandlingstema
@@ -182,7 +181,7 @@ class OppgaveServiceTest {
 
     @Test
     fun `Skal opprette oppgave med riktig behandlingstema og behandlingsType og utbetaling til bruker REFUSJON_LITEN_LØNN `() {
-        val behandlingsKategori = BehandlingsKategori.REFUSJON_LITEN_LØNN
+        val behandlingsKategori = BehandlingsKategori.REFUSJON_LITEN_LOENN
         assertBehandlingsTemaUtbetalingTilBruker(behandlingsKategori)
     }
 
