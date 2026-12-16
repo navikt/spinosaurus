@@ -1,6 +1,6 @@
 package no.nav.hag.spinosaurus.service.oppgave
 
-import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.mockk.clearAllMocks
 import io.mockk.coEvery
@@ -78,7 +78,7 @@ class GosysOppgaveServiceTest {
     }
 
     @Test
-    fun `skal gi null når oppretteOppgave feiler`() {
+    fun `kaster exception når oppretteOppgave feiler`() {
         val oppgave = mockUtsattOppgave()
         val im = mockInntektsmeldingSpino()
         val behandlingsKategori = BehandlingsKategori.REFUSJON_MED_DATO
@@ -89,14 +89,16 @@ class GosysOppgaveServiceTest {
             )
         } throws OpprettOppgaveFeiletException(Exception("Feil ved oppretting av oppgave"))
 
-        runBlocking {
-            gosysOppgaveService.opprettOppgave(
-                journalpostId = oppgave.journalpostId,
-                aktoerId = im.aktorId,
-                behandlingsKategori = behandlingsKategori,
-                inntektsmelding = im,
-            )
-        }.shouldBeNull()
+        shouldThrowExactly<OpprettOppgaveFeiletException> {
+            runBlocking {
+                gosysOppgaveService.opprettOppgave(
+                    journalpostId = oppgave.journalpostId,
+                    aktoerId = im.aktorId,
+                    behandlingsKategori = behandlingsKategori,
+                    inntektsmelding = im,
+                )
+            }
+        }
     }
 
     @Test

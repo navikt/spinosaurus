@@ -161,24 +161,22 @@ class UtsattOppgaveService(
                     )
                 }
 
-            if (resultat != null) {
-                if (erTimeout) {
-                    "Opprettet Gosys-oppgave pga. timeout.".also {
-                        logger.info(it)
-                        sikkerLogger.info(it)
-                    }
+            if (erTimeout) {
+                "Opprettet Gosys-oppgave pga. timeout.".also {
+                    logger.info(it)
+                    sikkerLogger.info(it)
                 }
-
-                utsattOppgaveRepo.oppdaterGosysId(
-                    inntektsmeldingId = oppgave.inntektsmeldingId,
-                    gosysOppgaveId = resultat.oppgaveId,
-                    tilstand = if (erTimeout) Tilstand.OpprettetTimeout else Tilstand.Opprettet,
-                    gjelderSpeil = gjelderSpeil,
-                    gjelderUtbetalingBruker = resultat.utbetalingBruker,
-                )
-
-                Metrikk.tellUtsattOppgaveOpprett(erTimeout)
             }
+
+            utsattOppgaveRepo.oppdaterGosysId(
+                inntektsmeldingId = oppgave.inntektsmeldingId,
+                gosysOppgaveId = resultat.oppgaveId,
+                tilstand = if (erTimeout) Tilstand.OpprettetTimeout else Tilstand.Opprettet,
+                gjelderSpeil = gjelderSpeil,
+                gjelderUtbetalingBruker = resultat.utbetalingBruker,
+            )
+
+            Metrikk.tellUtsattOppgaveOpprett(erTimeout)
         } else {
             if (oppgave.tilstand == Tilstand.Utsatt) {
                 utsattOppgaveRepo.oppdaterTilstandForkastet(oppgave.inntektsmeldingId)

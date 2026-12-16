@@ -1,8 +1,5 @@
 package no.nav.hag.spinosaurus.service.oppgave
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import no.nav.hag.spinosaurus.Metrikk
 import no.nav.hag.spinosaurus.domain.BehandlingsKategori
 import no.nav.hag.spinosaurus.domain.GosysOppgaveResultat
@@ -65,7 +62,7 @@ class GosysOppgaveService(
         aktoerId: String,
         behandlingsKategori: BehandlingsKategori,
         inntektsmelding: Inntektsmelding,
-    ): GosysOppgaveResultat? {
+    ): GosysOppgaveResultat {
         val eksisterendeOppgave = hentHvisOppgaveFinnes(journalpostId)
         Metrikk.tellOpprettOppgave(eksisterendeOppgave != null)
         if (eksisterendeOppgave != null) {
@@ -93,27 +90,21 @@ class GosysOppgaveService(
             sikkerLogger.info(it)
         }
 
-        return try {
-            gosysOppgaveClient
-                .opprettOppgave(opprettOppgaveRequest)
-                .id
-                .let {
-                    GosysOppgaveResultat(
-                        oppgaveId = it,
-                        duplikat = false,
-                        utbetalingBruker = behandlingsKategori.getUtbetalingBruker(),
-                    )
+        val response =
+            runCatching {
+                gosysOppgaveClient.opprettOppgave(opprettOppgaveRequest)
+            }.onFailure { e ->
+                "Klarte ikke opprette Gosys-oppgave.".also {
+                    logger.error(it, e)
+                    sikkerLogger.error(it, e)
                 }
-        } catch (e: Exception) {
-            if (e is CancellationException) {
-                currentCoroutineContext().ensureActive()
-            }
-            "Klarte ikke opprette Gosys-oppgave.".also {
-                logger.error(it, e)
-                sikkerLogger.error(it, e)
-            }
-            null
-        }
+            }.getOrThrow()
+
+        return GosysOppgaveResultat(
+            oppgaveId = response.id,
+            duplikat = false,
+            utbetalingBruker = behandlingsKategori.getUtbetalingBruker(),
+        )
     }
 
     private fun leggTilEnVirkeuke(dato: LocalDate): LocalDate =

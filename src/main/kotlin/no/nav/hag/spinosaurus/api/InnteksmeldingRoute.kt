@@ -47,15 +47,15 @@ fun Route.hentInntektsmelding(inntektsmeldingService: InntektsmeldingService) {
                 return@get
             }
         } catch (e: Exception) {
-            if (e is CancellationException) {
-                currentCoroutineContext().ensureActive()
-            }
             logger().error("Feil ved henting av inntektsmelding id $inntektsmeldingId (se securelogs for mer detaljer)")
             sikkerLogger().error("Fikk feil for inntektsmelding id $inntektsmeldingId - ${e.message}", e)
             call.respond(
                 HttpStatusCode.InternalServerError,
                 mapOf("code" to HttpStatusCode.InternalServerError.value, "message" to "Feil ved henting av inntektsmelding"),
             )
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
         }
     }
 }
@@ -71,15 +71,15 @@ fun Route.refusjonskrav(inntektsmeldingService: InntektsmeldingService) {
                 mapOf("code" to HttpStatusCode.BadRequest.value, "message" to "Ugyldig request. Forventet liste med inntektsmelding-UUIDer"),
             )
         } catch (e: Exception) {
-            if (e is CancellationException) {
-                currentCoroutineContext().ensureActive()
-            }
             logger().error("Feil ved henting av refusjonskrav (se securelogs for mer detaljer)")
             sikkerLogger().error("Feil ved henting av refusjonskrav - ${e.message}", e)
             call.respond(
                 HttpStatusCode.InternalServerError,
                 mapOf("code" to HttpStatusCode.InternalServerError.value, "message" to "Feil ved henting av refusjonskrav"),
             )
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package no.nav.hag.spinosaurus.service
 
+import io.kotest.assertions.throwables.shouldThrowExactly
 import io.kotest.core.spec.style.FunSpec
 import io.kotest.datatest.withData
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -396,6 +397,30 @@ class UtsattOppgaveServiceTest :
                 }
                 coVerify(exactly = 0) {
                     gosysOppgaveService.opprettOppgave(any(), any(), any(), any())
+                    utsattOppgaveRepo.oppdaterGosysId(any(), any(), any(), any(), any())
+                    utsattOppgaveRepo.oppdaterTimeout(any(), any())
+                    utsattOppgaveRepo.oppdaterTilstandForkastet(any())
+                }
+            }
+
+            test("viderefører exception fra feilende opprettelse av Gosys-oppgave ") {
+                val utsattOppgave = mockUtsattOppgave()
+                val inntektsmelding = mockInntektsmeldingSpino()
+
+                every { inntektsmeldingService.hentInntektsmelding(any()) } returns inntektsmelding
+                every { behandlendeEnhetService.gjelderUtland(any()) } returns true
+                coEvery { gosysOppgaveService.opprettOppgave(any(), any(), any(), any()) } throws NullPointerException()
+
+                shouldThrowExactly<NullPointerException> {
+                    utsattOppgaveService.behandle(utsattOppgave, Handling.OpprettGosys)
+                }
+
+                coVerifySequence {
+                    inntektsmeldingService.hentInntektsmelding(utsattOppgave.inntektsmeldingId)
+                    behandlendeEnhetService.gjelderUtland(inntektsmelding.fnr)
+                    gosysOppgaveService.opprettOppgave(utsattOppgave.journalpostId, inntektsmelding.aktorId, BehandlingsKategori.UTLAND, inntektsmelding)
+                }
+                coVerify(exactly = 0) {
                     utsattOppgaveRepo.oppdaterGosysId(any(), any(), any(), any(), any())
                     utsattOppgaveRepo.oppdaterTimeout(any(), any())
                     utsattOppgaveRepo.oppdaterTilstandForkastet(any())
