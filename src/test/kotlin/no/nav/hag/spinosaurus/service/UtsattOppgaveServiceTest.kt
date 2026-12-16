@@ -8,13 +8,15 @@ import io.mockk.mockk
 import io.mockk.verify
 import no.nav.hag.spinosaurus.UtsattOppgaveTestData
 import no.nav.hag.spinosaurus.domain.OppgaveResultat
-import no.nav.hag.spinosaurus.isEqualNullSafe
+import no.nav.hag.spinosaurus.mockAktoerId
 import no.nav.hag.spinosaurus.mockInntektsmeldingSpino
 import no.nav.hag.spinosaurus.repository.OppdateringstypeDTO
 import no.nav.hag.spinosaurus.repository.Tilstand
-import no.nav.hag.spinosaurus.repository.UtsattOppgaveDAO
+import no.nav.hag.spinosaurus.repository.UtsattOppgaveRepository
 import no.nav.hag.spinosaurus.repository.tilHandling
 import no.nav.hag.spinosaurus.service.oppgave.OppgaveService
+import no.nav.helsearbeidsgiver.utils.test.wrapper.genererGyldig
+import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.time.LocalDateTime
@@ -22,14 +24,14 @@ import java.util.UUID
 import kotlin.random.Random
 
 class UtsattOppgaveServiceTest {
-    val utsattOppgaveDAO: UtsattOppgaveDAO = mockk(relaxed = true)
+    val utsattOppgaveRepo: UtsattOppgaveRepository = mockk(relaxed = true)
     val oppgaveService: OppgaveService = mockk(relaxed = true)
     val behandlendeEnhetService: BehandlendeEnhetService = mockk(relaxed = true)
     val inntektsmeldingService: InntektsmeldingService = mockk(relaxed = true)
 
     val utsattOppgaveService =
         UtsattOppgaveService(
-            utsattOppgaveDAO = utsattOppgaveDAO,
+            utsattOppgaveRepo = utsattOppgaveRepo,
             oppgaveService = oppgaveService,
             behandlendeEnhetService = behandlendeEnhetService,
             inntektsmeldingService = inntektsmeldingService,
@@ -41,7 +43,7 @@ class UtsattOppgaveServiceTest {
     @BeforeEach
     fun setup() {
         clearAllMocks()
-        every { utsattOppgaveDAO.finn(any()) } returns oppgave
+        every { utsattOppgaveRepo.hentOppgave(any()) } returns oppgave
         coEvery { oppgaveService.opprettOppgave(any(), any(), any(), any()) } returns OppgaveResultat(Random.nextInt(), false, false)
         every { behandlendeEnhetService.gjelderUtland(any()) } returns false
         every { inntektsmeldingService.hentInntektsmelding(any()) } returns mockInntektsmeldingSpino()
@@ -49,8 +51,26 @@ class UtsattOppgaveServiceTest {
 
     @Test
     fun `Oppretter forsinket oppgave med timeout`() {
-        utsattOppgaveService.opprett(oppgave)
-        verify { utsattOppgaveDAO.opprett(oppgave) }
+        val fnr = Fnr.genererGyldig()
+        val aktoerId = mockAktoerId()
+
+        utsattOppgaveService.opprett(
+            oppgave.inntektsmeldingId,
+            oppgave.journalpostId,
+            fnr,
+            aktoerId,
+            timeout,
+        )
+
+        verify {
+            utsattOppgaveRepo.opprett(
+                oppgave.inntektsmeldingId,
+                oppgave.journalpostId,
+                fnr,
+                aktoerId,
+                timeout,
+            )
+        }
     }
 
     @Test
@@ -63,7 +83,7 @@ class UtsattOppgaveServiceTest {
                 OppdateringstypeDTO.OpprettSpeilRelatert,
             )
         utsattOppgaveService.prosesser(oppgaveOppdatering)
-        verify { utsattOppgaveDAO.oppdater(match { it.tilstand == Tilstand.Opprettet && it.speil && it.timeout.isEqual(timeout) }) }
+        verify { utsattOppgaveRepo.oppdaterGosysId(oppgave.inntektsmeldingId, any(), Tilstand.Opprettet, true, any()) }
         coVerify { oppgaveService.opprettOppgave(any(), any(), any(), any()) }
     }
 
@@ -77,7 +97,7 @@ class UtsattOppgaveServiceTest {
                 OppdateringstypeDTO.Opprett,
             )
         utsattOppgaveService.prosesser(oppgaveOppdatering)
-        verify { utsattOppgaveDAO.oppdater(match { it.tilstand == Tilstand.Opprettet && !it.speil && it.timeout.isEqual(timeout) }) }
+        verify { utsattOppgaveRepo.oppdaterGosysId(oppgave.inntektsmeldingId, any(), Tilstand.Opprettet, false, any()) }
         coVerify { oppgaveService.opprettOppgave(any(), any(), any(), any()) }
     }
 
@@ -92,11 +112,7 @@ class UtsattOppgaveServiceTest {
                 OppdateringstypeDTO.Utsett,
             )
         utsattOppgaveService.prosesser(oppgaveOppdatering)
-        verify {
-            utsattOppgaveDAO.oppdater(
-                match { it.tilstand == Tilstand.Utsatt && it.timeout.isEqual(nyTimeout) && !it.oppdatert.isEqualNullSafe(oppgave.oppdatert) },
-            )
-        }
+        verify { utsattOppgaveRepo.oppdaterTimeout(oppgave.inntektsmeldingId, nyTimeout) }
         coVerify(exactly = 0) { oppgaveService.opprettOppgave(any(), any(), any(), any()) }
     }
 
@@ -110,11 +126,7 @@ class UtsattOppgaveServiceTest {
                 OppdateringstypeDTO.Ferdigbehandlet,
             )
         utsattOppgaveService.prosesser(oppgaveOppdatering)
-        verify {
-            utsattOppgaveDAO.oppdater(
-                match { it.tilstand == Tilstand.Forkastet && it.timeout.isEqual(timeout) && !it.oppdatert.isEqualNullSafe(oppgave.oppdatert) },
-            )
-        }
+        verify { utsattOppgaveRepo.oppdaterTilstandForkastet(oppgave.inntektsmeldingId) }
         coVerify(exactly = 0) { oppgaveService.opprettOppgave(any(), any(), any(), any()) }
     }
 
@@ -129,16 +141,15 @@ class UtsattOppgaveServiceTest {
                 OppdateringstypeDTO.Opprett,
             )
         utsattOppgaveService.prosesser(oppgaveOppdatering)
-        verify { utsattOppgaveDAO.oppdater(match { it.tilstand == Tilstand.Forkastet && !it.oppdatert.isEqualNullSafe(oppgave.oppdatert) }) }
+        verify { utsattOppgaveRepo.oppdaterTilstandForkastet(oppgave.inntektsmeldingId) }
         coVerify(exactly = 0) { oppgaveService.opprettOppgave(any(), any(), any(), any()) }
     }
 
     @Test
     fun `Oppretter Ikke Oppgave hvis begrunnelseRedusert = IkkeFravaer og oppgave allerede forkastet`() {
         every { inntektsmeldingService.hentInntektsmelding(any()) } returns UtsattOppgaveTestData.inntektsmeldingIkkeFravaer
-        val forkastetTidspunkt = LocalDateTime.of(2023, 4, 6, 9, 0)
-        val forkastetOppgave = oppgave.copy(tilstand = Tilstand.Forkastet, oppdatert = forkastetTidspunkt)
-        every { utsattOppgaveDAO.finn(any()) } returns forkastetOppgave
+        val forkastetOppgave = oppgave.copy(tilstand = Tilstand.Forkastet)
+        every { utsattOppgaveRepo.hentOppgave(any()) } returns forkastetOppgave
         val oppgaveOppdatering =
             OppgaveOppdatering(
                 UUID.randomUUID(),
@@ -147,7 +158,11 @@ class UtsattOppgaveServiceTest {
                 OppdateringstypeDTO.Opprett,
             )
         utsattOppgaveService.prosesser(oppgaveOppdatering)
-        verify(exactly = 0) { utsattOppgaveDAO.oppdater(any()) }
+        verify(exactly = 0) {
+            utsattOppgaveRepo.oppdaterGosysId(any(), any(), any(), any(), any())
+            utsattOppgaveRepo.oppdaterTimeout(any(), any())
+            utsattOppgaveRepo.oppdaterTilstandForkastet(any())
+        }
         coVerify(exactly = 0) { oppgaveService.opprettOppgave(any(), any(), any(), any()) }
     }
 }

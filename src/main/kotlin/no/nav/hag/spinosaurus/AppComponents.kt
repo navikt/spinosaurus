@@ -16,8 +16,7 @@ import no.nav.hag.spinosaurus.producer.InntektsmeldingAivenProducer
 import no.nav.hag.spinosaurus.recurring.FeiletUtsattOppgaveMeldingProsessor
 import no.nav.hag.spinosaurus.recurring.UtgaattOppgaveJobb
 import no.nav.hag.spinosaurus.repository.InntektsmeldingRepository
-import no.nav.hag.spinosaurus.repository.UtsattOppgaveDAO
-import no.nav.hag.spinosaurus.repository.UtsattOppgaveRepositoryImp
+import no.nav.hag.spinosaurus.repository.UtsattOppgaveRepository
 import no.nav.hag.spinosaurus.service.BehandlendeEnhetService
 import no.nav.hag.spinosaurus.service.InntektsmeldingService
 import no.nav.hag.spinosaurus.service.UtsattOppgaveService
@@ -42,13 +41,12 @@ class AppComponents {
     private val clients = Clients()
 
     val inntektsmeldingService = createInntektsmeldingService(dataSource)
-    private val utsattOppgaveRepository = UtsattOppgaveRepositoryImp(dataSource)
-    private val utsattOppgaveDao = UtsattOppgaveDAO(utsattOppgaveRepository)
+    private val utsattOppgaveRepository = UtsattOppgaveRepository(dataSource)
     private val behandlendeEnhetService = BehandlendeEnhetService(clients.pdl, clients.norg2)
     private val oppgaveService = OppgaveService(clients.oppgave)
     private val utsattOppgaveService =
         UtsattOppgaveService(
-            utsattOppgaveDao,
+            utsattOppgaveRepository,
             oppgaveService,
             behandlendeEnhetService,
             inntektsmeldingService,
@@ -79,7 +77,7 @@ class AppComponents {
         )
     private val utgaattOppgaveJobb =
         UtgaattOppgaveJobb(
-            utsattOppgaveDao,
+            utsattOppgaveRepository,
             oppgaveService,
             behandlendeEnhetService,
             inntektsmeldingService,
