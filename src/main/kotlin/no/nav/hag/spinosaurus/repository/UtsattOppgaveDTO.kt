@@ -1,41 +1,30 @@
+@file:UseSerializers(UuidSerializer::class, LocalDateTimeSerializer::class)
+
 package no.nav.hag.spinosaurus.repository
 
-import no.nav.hag.spinosaurus.service.Handling
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import no.nav.helsearbeidsgiver.utils.json.serializer.LocalDateTimeSerializer
+import no.nav.helsearbeidsgiver.utils.json.serializer.UuidSerializer
 import java.time.LocalDateTime
 import java.util.UUID
 
+@Serializable
 data class UtsattOppgaveDTO(
-    val dokumentType: DokumentTypeDTO,
-    val oppdateringstype: OppdateringstypeDTO,
     val dokumentId: UUID,
+    val dokumentType: DokumentType,
+    val oppdateringstype: Oppdateringstype,
     val timeout: LocalDateTime? = null,
 )
 
-enum class OppdateringstypeDTO {
-    Utsett,
-    Opprett,
-    OpprettSpeilRelatert,
-    Ferdigbehandlet,
-}
-
-enum class DokumentTypeDTO {
+enum class DokumentType {
     Inntektsmelding,
     Søknad,
 }
 
-fun OppdateringstypeDTO.tilHandling() =
-    when (this) {
-        OppdateringstypeDTO.Utsett -> Handling.Utsett
-
-        OppdateringstypeDTO.Opprett,
-        OppdateringstypeDTO.OpprettSpeilRelatert,
-        -> Handling.Opprett
-
-        OppdateringstypeDTO.Ferdigbehandlet -> Handling.Forkast
-    }
-
-fun OppdateringstypeDTO.erSpeilRelatert() =
-    when (this) {
-        OppdateringstypeDTO.OpprettSpeilRelatert -> true
-        else -> false
-    }
+enum class Oppdateringstype {
+    Opprett,
+    OpprettSpeilRelatert,
+    Utsett,
+    Ferdigbehandlet,
+}

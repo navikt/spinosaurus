@@ -6,8 +6,6 @@ import no.nav.hag.spinosaurus.exception.FantIkkeAktoerException
 import no.nav.hag.spinosaurus.mapping.mapInntektsmelding
 import no.nav.hag.spinosaurus.mapping.mapInntektsmeldingKontrakt
 import no.nav.hag.spinosaurus.producer.InntektsmeldingAivenProducer
-import no.nav.hag.spinosaurus.repository.Tilstand
-import no.nav.hag.spinosaurus.repository.UtsattOppgaveEntitet
 import no.nav.hag.spinosaurus.service.InntektsmeldingService
 import no.nav.hag.spinosaurus.service.UtsattOppgaveService
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.JournalfoertInntektsmelding
@@ -18,13 +16,11 @@ import no.nav.helsearbeidsgiver.utils.json.toJson
 import no.nav.helsearbeidsgiver.utils.json.toPretty
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
+import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import java.time.Duration
-import java.time.LocalDateTime
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Inntektsmelding as InntektsmeldingSimba
-
-const val OPPRETT_OPPGAVE_FORSINKELSE = 48L
 
 class InntektsmeldingConsumer(
     props: Map<String, Any>,
@@ -92,16 +88,14 @@ class InntektsmeldingConsumer(
         journalpostId: String,
         inntektsmeldingFraSimba: InntektsmeldingSimba,
     ) {
-        val aktoerId = hentAktoerIdFraPdl(inntektsmeldingFraSimba.sykmeldt.fnr.verdi)
-        val arkivReferanse = "im_$journalpostId"
-        val timeout =
-            if (inntektsmeldingFraSimba.skalSendesTilSpleis()) {
-                LocalDateTime.now().plusHours(OPPRETT_OPPGAVE_FORSINKELSE)
-            } else {
-                LocalDateTime.now() // opprett oppgave umiddelbart
-            }
+        val aktoerId = hentAktoerIdFraPdl(inntektsmeldingFraSimba.sykmeldt.fnr)
 
-        val inntektsmelding = mapInntektsmelding(arkivReferanse, aktoerId, inntektsmeldingFraSimba)
+        val inntektsmelding =
+            mapInntektsmelding(
+                aktoerId = aktoerId,
+                journalpostId = journalpostId,
+                im = inntektsmeldingFraSimba,
+            )
 
         inntektsmeldingService.lagreBehandling(
             inntektsmeldingFraSimba = inntektsmeldingFraSimba,
@@ -111,25 +105,16 @@ class InntektsmeldingConsumer(
         )
 
         utsattOppgaveService.opprett(
-            UtsattOppgaveEntitet(
-                fnr = inntektsmeldingFraSimba.sykmeldt.fnr.verdi,
-                aktørId = aktoerId,
-                journalpostId = journalpostId,
-                arkivreferanse = arkivReferanse,
-                inntektsmeldingId = inntektsmeldingFraSimba.id,
-                tilstand = Tilstand.Utsatt,
-                timeout = timeout,
-                gosysOppgaveId = null,
-                oppdatert = null,
-                speil = false,
-                utbetalingBruker = false,
-            ),
+            inntektsmeldingId = inntektsmeldingFraSimba.id,
+            journalpostId = journalpostId,
+            fnr = inntektsmeldingFraSimba.sykmeldt.fnr,
+            aktoerId = aktoerId,
+            skalSendesTilSpleis = inntektsmeldingFraSimba.skalSendesTilSpleis(),
         )
 
         val mappedInntektsmelding =
             mapInntektsmeldingKontrakt(
                 arbeidstakerAktoerId = aktoerId,
-                arkivreferanse = arkivReferanse,
                 inntektsmeldingId = inntektsmeldingFraSimba.id,
                 inntektsmelding = inntektsmelding,
             )
@@ -141,16 +126,16 @@ class InntektsmeldingConsumer(
         }
     }
 
-    private fun hentAktoerIdFraPdl(fnr: String): String {
+    private fun hentAktoerIdFraPdl(fnr: Fnr): String {
         val aktoerId =
             runBlocking {
-                pdlClient.hentAktoerID(fnr)
+                pdlClient.hentAktoerID(fnr.verdi)
             }
 
         return if (aktoerId == null) {
             logger.error("Fant ikke aktør-ID.")
             sikkerLogger.error("Fant ikke aktør-ID for '$fnr'.")
-            throw FantIkkeAktoerException(null)
+            throw FantIkkeAktoerException()
         } else {
             aktoerId
         }

@@ -1,17 +1,16 @@
 package no.nav.hag.spinosaurus.recurring
 
-import no.nav.hag.spinosaurus.json.UtsattOppgaveJsonMapper
-import no.nav.hag.spinosaurus.repository.tilHandling
-import no.nav.hag.spinosaurus.service.OppgaveOppdatering
+import no.nav.hag.spinosaurus.repository.UtsattOppgaveDTO
 import no.nav.hag.spinosaurus.service.UtsattOppgaveService
 import no.nav.hag.utils.bakgrunnsjobb.Bakgrunnsjobb
 import no.nav.hag.utils.bakgrunnsjobb.BakgrunnsjobbProsesserer
+import no.nav.helsearbeidsgiver.utils.json.fromJson
 import no.nav.helsearbeidsgiver.utils.log.MdcUtils
 import no.nav.helsearbeidsgiver.utils.log.logger
 
 /** En bakgrunnsjobb som tar feilede meldinger ang utsatt oppgave og prøver å prosessere dem på nytt. */
 class FeiletUtsattOppgaveMeldingProsessor(
-    val oppgaveService: UtsattOppgaveService,
+    private val utsattOppgaveService: UtsattOppgaveService,
 ) : BakgrunnsjobbProsesserer {
     private val logger = this.logger()
 
@@ -22,18 +21,15 @@ class FeiletUtsattOppgaveMeldingProsessor(
     }
 
     override fun prosesser(jobb: Bakgrunnsjobb) {
-        val utsattOppgaveOppdatering = UtsattOppgaveJsonMapper.fromJson(jobb.data)
-        val oppdatering =
-            OppgaveOppdatering(
-                utsattOppgaveOppdatering.dokumentId,
-                utsattOppgaveOppdatering.oppdateringstype.tilHandling(),
-                utsattOppgaveOppdatering.timeout,
-                utsattOppgaveOppdatering.oppdateringstype,
-            )
-
         MdcUtils.withCallId {
-            logger.info("Prosesserer inntekstmelding " + oppdatering.id)
-            oppgaveService.prosesser(oppdatering)
+            val utsattOppgaveOppdatering = jobb.data.fromJson(UtsattOppgaveDTO.serializer())
+
+            logger.info("Prosesserer inntekstmelding ${utsattOppgaveOppdatering.dokumentId}")
+            utsattOppgaveService.behandleUtsattOppgave(
+                utsattOppgaveOppdatering.dokumentId,
+                utsattOppgaveOppdatering.oppdateringstype,
+                utsattOppgaveOppdatering.timeout,
+            )
         }
     }
 }

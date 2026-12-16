@@ -1,17 +1,16 @@
 package no.nav.hag.spinosaurus.service.oppgave
 
+import io.kotest.assertions.throwables.shouldThrowExactly
+import io.kotest.matchers.nulls.shouldNotBeNull
 import io.mockk.clearAllMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
-import no.nav.hag.spinosaurus.UtsattOppgaveTestData
 import no.nav.hag.spinosaurus.domain.BehandlingsKategori
-import no.nav.hag.spinosaurus.domain.OppgaveResultat
-import no.nav.hag.spinosaurus.exception.OpprettOppgaveException
+import no.nav.hag.spinosaurus.domain.GosysOppgaveResultat
 import no.nav.hag.spinosaurus.mockInntektsmeldingSpino
-import no.nav.hag.spinosaurus.service.oppgave.OppgaveService
-import no.nav.hag.spinosaurus.service.opprettOppgaveIGosys
+import no.nav.hag.spinosaurus.mockUtsattOppgave
 import no.nav.helsearbeidsgiver.oppgave.OppgaveClient
 import no.nav.helsearbeidsgiver.oppgave.domain.Behandlingstema
 import no.nav.helsearbeidsgiver.oppgave.domain.Behandlingstype
@@ -28,12 +27,11 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.time.LocalDate
 
-class OppgaveServiceTest {
+class GosysOppgaveServiceTest {
     val oppgaveClient = mockk<OppgaveClient>()
-    val oppgaveService = OppgaveService(oppgaveClient)
+    val gosysOppgaveService = GosysOppgaveService(oppgaveClient)
 
     @BeforeEach
     fun setUp() {
@@ -43,7 +41,7 @@ class OppgaveServiceTest {
     @Test
     fun `skal ikke opprette oppgave dersom oppgave finnes fra før`() {
         val behandlingsKategori = BehandlingsKategori.UTLAND
-        val oppgave = UtsattOppgaveTestData.oppgave
+        val oppgave = mockUtsattOppgave()
         val im = mockInntektsmeldingSpino()
 
         coEvery { oppgaveClient.hentOppgaver(any()) } returns
@@ -61,22 +59,27 @@ class OppgaveServiceTest {
 
         val result =
             runBlocking {
-                oppgaveService.opprettOppgaveIGosys(oppgave, behandlingsKategori, im)
+                gosysOppgaveService.opprettOppgave(
+                    journalpostId = oppgave.journalpostId,
+                    aktoerId = im.aktorId,
+                    behandlingsKategori = behandlingsKategori,
+                    inntektsmelding = im,
+                )
             }
 
         coVerify(exactly = 0) {
             oppgaveClient.opprettOppgave(any<OpprettOppgaveRequest>())
         }
 
-        assertNotNull(result)
+        result.shouldNotBeNull()
         assertEquals(1, result.oppgaveId)
         assertFalse(result.utbetalingBruker)
         assertTrue(result.duplikat)
     }
 
     @Test
-    fun `skal kaste feil når oppretteOppgave feiler`() {
-        val oppgave = UtsattOppgaveTestData.oppgave
+    fun `kaster exception når oppretteOppgave feiler`() {
+        val oppgave = mockUtsattOppgave()
         val im = mockInntektsmeldingSpino()
         val behandlingsKategori = BehandlingsKategori.REFUSJON_MED_DATO
         coEvery { oppgaveClient.hentOppgaver(any()) } returns OppgaveListeResponse(0, emptyList())
@@ -86,14 +89,16 @@ class OppgaveServiceTest {
             )
         } throws OpprettOppgaveFeiletException(Exception("Feil ved oppretting av oppgave"))
 
-        val exception =
-            assertThrows<OpprettOppgaveException> {
-                runBlocking {
-                    oppgaveService.opprettOppgaveIGosys(oppgave, behandlingsKategori, im)
-                }
+        shouldThrowExactly<OpprettOppgaveFeiletException> {
+            runBlocking {
+                gosysOppgaveService.opprettOppgave(
+                    journalpostId = oppgave.journalpostId,
+                    aktoerId = im.aktorId,
+                    behandlingsKategori = behandlingsKategori,
+                    inntektsmelding = im,
+                )
             }
-
-        assertNotNull(exception)
+        }
     }
 
     @Test
@@ -186,7 +191,7 @@ class OppgaveServiceTest {
         assertBehandlingsTemaUtbetalingTilBruker(behandlingsKategori)
     }
 
-    private fun OppgaveServiceTest.assertBehandlingsTemaUtbetalingTilBruker(behandlingsKategori: BehandlingsKategori) {
+    private fun GosysOppgaveServiceTest.assertBehandlingsTemaUtbetalingTilBruker(behandlingsKategori: BehandlingsKategori) {
         val result = mockAndRunOpprettOppgave(behandlingsKategori)
 
         coVerify { oppgaveClient.opprettOppgave(match { it.behandlingstema == Behandlingstema.UTBETALING_TIL_BRUKER }) }
@@ -198,13 +203,20 @@ class OppgaveServiceTest {
         assertTrue(result.utbetalingBruker)
     }
 
-    private fun mockAndRunOpprettOppgave(behandlingsKategori: BehandlingsKategori): OppgaveResultat {
-        val oppgave = UtsattOppgaveTestData.oppgave
+    private fun mockAndRunOpprettOppgave(behandlingsKategori: BehandlingsKategori): GosysOppgaveResultat {
+        val oppgave = mockUtsattOppgave()
         val im = mockInntektsmeldingSpino()
 
         coEvery { oppgaveClient.hentOppgaver(any()) } returns OppgaveListeResponse(0, emptyList())
         coEvery { oppgaveClient.opprettOppgave(any<OpprettOppgaveRequest>()) } returns OpprettOppgaveResponse(1)
 
-        return runBlocking { oppgaveService.opprettOppgaveIGosys(oppgave, behandlingsKategori, im) }
+        return runBlocking {
+            gosysOppgaveService.opprettOppgave(
+                journalpostId = oppgave.journalpostId,
+                aktoerId = im.aktorId,
+                behandlingsKategori = behandlingsKategori,
+                inntektsmelding = im,
+            )
+        }.shouldNotBeNull()
     }
 }
