@@ -1,167 +1,243 @@
 package no.nav.hag.spinosaurus.service
 
 import kotlinx.coroutines.runBlocking
+import no.nav.hag.spinosaurus.Log
 import no.nav.hag.spinosaurus.Metrikk
 import no.nav.hag.spinosaurus.domain.BehandlingsKategori
-import no.nav.hag.spinosaurus.domain.OppgaveResultat
 import no.nav.hag.spinosaurus.domain.finnBehandlingsKategori
 import no.nav.hag.spinosaurus.domain.inntektsmelding.Inntektsmelding
-import no.nav.hag.spinosaurus.repository.OppdateringstypeDTO
+import no.nav.hag.spinosaurus.repository.Oppdateringstype
 import no.nav.hag.spinosaurus.repository.Tilstand
-import no.nav.hag.spinosaurus.repository.UtsattOppgaveDAO
 import no.nav.hag.spinosaurus.repository.UtsattOppgaveEntitet
-import no.nav.hag.spinosaurus.repository.erSpeilRelatert
-import no.nav.hag.spinosaurus.service.oppgave.OppgaveService
+import no.nav.hag.spinosaurus.repository.UtsattOppgaveRepository
+import no.nav.hag.spinosaurus.service.oppgave.GosysOppgaveService
+import no.nav.helsearbeidsgiver.utils.log.MdcUtils
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
+import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
 import java.time.LocalDateTime
 import java.util.UUID
 
+const val OPPRETT_OPPGAVE_FORSINKELSE = 48L
+
 class UtsattOppgaveService(
-    private val utsattOppgaveDAO: UtsattOppgaveDAO,
-    private val oppgaveService: OppgaveService,
+    private val utsattOppgaveRepo: UtsattOppgaveRepository,
     private val behandlendeEnhetService: BehandlendeEnhetService,
+    private val gosysOppgaveService: GosysOppgaveService,
     private val inntektsmeldingService: InntektsmeldingService,
 ) {
     private val logger = this.logger()
-    private val sikkerlogger = sikkerLogger()
+    private val sikkerLogger = sikkerLogger()
 
-    fun prosesser(oppdatering: OppgaveOppdatering) {
-        val oppgave = utsattOppgaveDAO.finn(oppdatering.id.toString())
-        if (oppgave == null) {
-            Metrikk.tellUtsattOppgaveUkjent()
-            logger.info("Mottok oppdatering på en ukjent oppgave for id: ${oppdatering.id}")
-            return
+    fun opprett(
+        inntektsmeldingId: UUID,
+        journalpostId: String,
+        fnr: Fnr,
+        aktoerId: String,
+        skalSendesTilSpleis: Boolean,
+    ) {
+        val timeout =
+            if (skalSendesTilSpleis) {
+                LocalDateTime.now().plusHours(OPPRETT_OPPGAVE_FORSINKELSE)
+            } else {
+                LocalDateTime.now() // opprett oppgave umiddelbart
+            }
+
+        utsattOppgaveRepo.opprett(inntektsmeldingId, journalpostId, fnr, aktoerId, timeout)
+    }
+
+    fun hentUtgaatteOppgaver(): List<UtsattOppgaveEntitet> = utsattOppgaveRepo.hentUtgaatteOppgaver()
+
+    fun behandleUtsattOppgave(
+        inntektsmeldingId: UUID,
+        oppdateringstype: Oppdateringstype,
+        timeout: LocalDateTime?,
+    ) {
+        MdcUtils.withLogFields(
+            Log.klasse(this),
+            Log.inntektsmeldingId(inntektsmeldingId),
+        ) {
+            val oppgave = utsattOppgaveRepo.hentOppgave(inntektsmeldingId)
+            if (oppgave == null) {
+                Metrikk.tellUtsattOppgaveUkjent()
+
+                "Mottok oppdatering på ukjent oppgave.".also {
+                    logger.info(it)
+                    sikkerLogger.info(it)
+                }
+            } else {
+                "Fant oppgave med tilstand '${oppgave.tilstand}'.".also {
+                    logger.debug(it)
+                    sikkerLogger.debug(it)
+                }
+
+                val handling = bestemHandling(oppgave.tilstand, oppdateringstype, timeout)
+
+                behandle(oppgave, handling)
+            }
         }
-        logger.debug("Fant oppgave for inntektsmelding: ${oppgave.arkivreferanse} med tilstand: ${oppgave.tilstand.name}")
-        val gjelderSpeil = oppdatering.oppdateringstype.erSpeilRelatert()
+    }
 
-        when (oppgave.tilstand to oppdatering.handling) {
-            (Tilstand.Utsatt to Handling.Utsett) -> {
-                oppdatering.timeout ?: error("Timeout på utsettelse mangler for inntektsmelding: ${oppgave.arkivreferanse}")
-
-                val oppdatertOppgave =
-                    oppgave.copy(
-                        timeout = oppdatering.timeout,
-                        oppdatert = LocalDateTime.now(),
-                        speil = gjelderSpeil,
-                    )
-
-                utsattOppgaveDAO.oppdater(oppdatertOppgave)
-
-                Metrikk.tellUtsattOppgaveUtsett()
-                logger.debug("Oppdaterte timeout på inntektsmelding: ${oppdatertOppgave.arkivreferanse} til ${oppdatertOppgave.timeout}")
-            }
-
-            (Tilstand.Utsatt to Handling.Forkast) -> {
-                val oppdatertOppgave =
-                    oppgave.copy(
-                        tilstand = Tilstand.Forkastet,
-                        oppdatert = LocalDateTime.now(),
-                        speil = gjelderSpeil,
-                    )
-
-                utsattOppgaveDAO.oppdater(oppdatertOppgave)
-
-                Metrikk.tellUtsattOppgaveForkast()
-                logger.debug("Endret oppgave: ${oppdatertOppgave.arkivreferanse} til tilstand: ${oppdatertOppgave.tilstand.name}")
-            }
-
-            (Tilstand.Utsatt to Handling.Opprett),
-            (Tilstand.Forkastet to Handling.Opprett),
+    fun behandle(
+        oppgave: UtsattOppgaveEntitet,
+        handling: Handling,
+    ) {
+        when (handling) {
+            is Handling.OpprettGosys,
+            is Handling.OpprettGosysGjelderSpeil,
+            is Handling.OpprettGosysTimeout,
             -> {
                 val inntektsmelding = inntektsmeldingService.hentInntektsmelding(oppgave.inntektsmeldingId)
                 if (inntektsmelding != null) {
-                    oppdaterOppgave(oppgave, gjelderSpeil, inntektsmelding)
+                    ferdigstill(
+                        oppgave = oppgave,
+                        inntektsmelding = inntektsmelding,
+                        gjelderSpeil = handling == Handling.OpprettGosysGjelderSpeil,
+                        erTimeout = handling == Handling.OpprettGosysTimeout,
+                    )
                 } else {
-                    logger.error("Feil ved henting av inntektsmelding fra databasen for arkivref: ${oppgave.arkivreferanse}")
-                    sikkerlogger.error("Fant ikke inntektsmelding for ID '${oppgave.inntektsmeldingId}'.")
+                    "Fant ikke inntektsmelding i databasen.".also {
+                        logger.error(it)
+                        sikkerLogger.error(it)
+                    }
                 }
             }
 
-            else -> {
+            is Handling.Utsett -> {
+                utsattOppgaveRepo.oppdaterTimeout(oppgave.inntektsmeldingId, handling.timeout)
+
+                Metrikk.tellUtsattOppgaveUtsett()
+
+                "Oppdaterte timeout til '${handling.timeout}'.".also {
+                    logger.debug(it)
+                    sikkerLogger.debug(it)
+                }
+            }
+
+            is Handling.Forkast -> {
+                utsattOppgaveRepo.oppdaterTilstandForkastet(oppgave.inntektsmeldingId)
+
+                Metrikk.tellUtsattOppgaveForkast()
+
+                "Forkastet utsatt oppgave.".also {
+                    logger.debug(it)
+                    sikkerLogger.debug(it)
+                }
+            }
+
+            is Handling.Ignorer -> {
                 Metrikk.tellUtsattOppgaveIrrelevant()
-                logger.info("Oppdatering på dokumentId: ${oppdatering.id} ikke relevant")
+
+                "Oppdatering ikke relevant.".also {
+                    logger.info(it)
+                    sikkerLogger.info(it)
+                }
             }
         }
     }
 
-    fun opprett(utsattOppgave: UtsattOppgaveEntitet) {
-        utsattOppgaveDAO.opprett(utsattOppgave)
-    }
-
-    private fun oppdaterOppgave(
+    private fun ferdigstill(
         oppgave: UtsattOppgaveEntitet,
-        gjelderSpeil: Boolean,
         inntektsmelding: Inntektsmelding,
+        gjelderSpeil: Boolean,
+        erTimeout: Boolean,
     ) {
-        val gjelderUtland = behandlendeEnhetService.gjelderUtland(oppgave.fnr)
-        val behandlingsKategori = finnBehandlingsKategori(inntektsmelding, oppgave.speil, gjelderUtland)
-        if (behandlingsKategori != BehandlingsKategori.IKKE_FRAVAER) {
-            val resultat = oppgaveService.opprettOppgaveIGosys(oppgave, behandlingsKategori, inntektsmelding)
+        val gjelderUtland = behandlendeEnhetService.gjelderUtland(inntektsmelding.fnr)
 
-            val oppdatertOppgave =
-                oppgave.copy(
-                    tilstand = Tilstand.Opprettet,
-                    oppdatert = LocalDateTime.now(),
-                    speil = gjelderSpeil,
-                    gosysOppgaveId = resultat.oppgaveId.toString(),
-                    utbetalingBruker = resultat.utbetalingBruker,
+        val behandlingskategori =
+            finnBehandlingsKategori(
+                inntektsmelding = inntektsmelding,
+                speilRelatert = gjelderSpeil,
+                gjelderUtland = gjelderUtland,
+            )
+        if (behandlingskategori != BehandlingsKategori.IKKE_FRAVAER) {
+            val resultat =
+                runBlocking {
+                    gosysOppgaveService.opprettOppgave(
+                        journalpostId = oppgave.journalpostId,
+                        aktoerId = inntektsmelding.aktorId,
+                        behandlingsKategori = behandlingskategori,
+                        inntektsmelding = inntektsmelding,
+                    )
+                }
+
+            if (resultat != null) {
+                if (erTimeout) {
+                    "Opprettet Gosys-oppgave pga. timeout.".also {
+                        logger.info(it)
+                        sikkerLogger.info(it)
+                    }
+                }
+
+                utsattOppgaveRepo.oppdaterGosysId(
+                    inntektsmeldingId = oppgave.inntektsmeldingId,
+                    gosysOppgaveId = resultat.oppgaveId,
+                    tilstand = if (erTimeout) Tilstand.OpprettetTimeout else Tilstand.Opprettet,
+                    gjelderSpeil = gjelderSpeil,
+                    gjelderUtbetalingBruker = resultat.utbetalingBruker,
                 )
 
-            utsattOppgaveDAO.oppdater(oppdatertOppgave)
-
-            Metrikk.tellUtsattOppgaveOpprett()
-            logger.info(
-                "Endret oppgave: ${oppdatertOppgave.inntektsmeldingId} til tilstand: ${oppdatertOppgave.tilstand.name} gosys oppgaveID: ${oppdatertOppgave.gosysOppgaveId} duplikat? ${resultat.duplikat}",
-            )
+                Metrikk.tellUtsattOppgaveOpprett(erTimeout)
+            }
         } else {
             if (oppgave.tilstand == Tilstand.Utsatt) {
-                val oppdatertOppgave =
-                    oppgave.copy(
-                        tilstand = Tilstand.Forkastet,
-                        oppdatert = LocalDateTime.now(),
-                        speil = gjelderSpeil,
-                    )
-
-                utsattOppgaveDAO.oppdater(oppdatertOppgave)
-
-                sikkerlogger.info(
-                    "Endret oppgave: ${oppdatertOppgave.inntektsmeldingId} til tilstand: ${oppdatertOppgave.tilstand.name} pga behandlingskategori: $behandlingsKategori",
-                )
+                utsattOppgaveRepo.oppdaterTilstandForkastet(oppgave.inntektsmeldingId)
             }
 
-            logger.info("Oppgave blir ikke opprettet for inntektsmeldingId: ${oppgave.inntektsmeldingId}")
-            sikkerlogger.info(
-                "Oppgave blir ikke opprettet for inntektsmeldingId: ${oppgave.inntektsmeldingId}, har behandlingskategori: $behandlingsKategori",
-            )
+            "Oppretter ikke Gosys-oppgave".also {
+                logger.info("$it.")
+                sikkerLogger.info("$it pga. behandlingskategori '$behandlingskategori'.")
+            }
         }
     }
 }
 
-fun OppgaveService.opprettOppgaveIGosys(
-    utsattOppgave: UtsattOppgaveEntitet,
-    behandlingsKategori: BehandlingsKategori,
-    inntektsmelding: Inntektsmelding,
-): OppgaveResultat =
-    runBlocking {
-        opprettOppgave(
-            journalpostId = utsattOppgave.journalpostId,
-            aktoerId = utsattOppgave.aktørId,
-            behandlingsKategori = behandlingsKategori,
-            inntektsmelding = inntektsmelding,
-        )
+private fun bestemHandling(
+    tilstand: Tilstand,
+    oppdateringstype: Oppdateringstype,
+    timeout: LocalDateTime?,
+): Handling =
+    when (tilstand to oppdateringstype) {
+        (Tilstand.Utsatt to Oppdateringstype.Opprett),
+        (Tilstand.Forkastet to Oppdateringstype.Opprett),
+        -> {
+            Handling.OpprettGosys
+        }
+
+        (Tilstand.Utsatt to Oppdateringstype.OpprettSpeilRelatert),
+        (Tilstand.Forkastet to Oppdateringstype.OpprettSpeilRelatert),
+        -> {
+            Handling.OpprettGosysGjelderSpeil
+        }
+
+        (Tilstand.Utsatt to Oppdateringstype.Utsett) -> {
+            require(timeout != null) {
+                "Timeout på utsettelse mangler."
+            }
+            Handling.Utsett(timeout)
+        }
+
+        (Tilstand.Utsatt to Oppdateringstype.Ferdigbehandlet) -> {
+            Handling.Forkast
+        }
+
+        else -> {
+            Handling.Ignorer
+        }
     }
 
-class OppgaveOppdatering(
-    val id: UUID,
-    val handling: Handling,
-    val timeout: LocalDateTime?,
-    val oppdateringstype: OppdateringstypeDTO,
-)
+sealed class Handling {
+    data object OpprettGosys : Handling()
 
-enum class Handling {
-    Utsett,
-    Opprett,
-    Forkast,
+    data object OpprettGosysGjelderSpeil : Handling()
+
+    data object OpprettGosysTimeout : Handling()
+
+    data class Utsett(
+        val timeout: LocalDateTime,
+    ) : Handling()
+
+    data object Forkast : Handling()
+
+    data object Ignorer : Handling()
 }

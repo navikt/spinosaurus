@@ -7,6 +7,9 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import no.nav.hag.spinosaurus.mapping.mapInntektsmeldingKontrakt
 import no.nav.hag.spinosaurus.service.InntektsmeldingService
 import no.nav.helsearbeidsgiver.utils.log.logger
@@ -29,7 +32,6 @@ fun Route.hentInntektsmelding(inntektsmeldingService: InntektsmeldingService) {
                 val mappedInntektsmelding =
                     mapInntektsmeldingKontrakt(
                         arbeidstakerAktoerId = inntektsmelding.aktorId,
-                        arkivreferanse = inntektsmelding.arkivRefereranse,
                         inntektsmeldingId = inntektsmeldingId,
                         inntektsmelding = inntektsmelding,
                     )
@@ -45,6 +47,9 @@ fun Route.hentInntektsmelding(inntektsmeldingService: InntektsmeldingService) {
                 return@get
             }
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             logger().error("Feil ved henting av inntektsmelding id $inntektsmeldingId (se securelogs for mer detaljer)")
             sikkerLogger().error("Fikk feil for inntektsmelding id $inntektsmeldingId - ${e.message}", e)
             call.respond(
@@ -66,6 +71,9 @@ fun Route.refusjonskrav(inntektsmeldingService: InntektsmeldingService) {
                 mapOf("code" to HttpStatusCode.BadRequest.value, "message" to "Ugyldig request. Forventet liste med inntektsmelding-UUIDer"),
             )
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             logger().error("Feil ved henting av refusjonskrav (se securelogs for mer detaljer)")
             sikkerLogger().error("Feil ved henting av refusjonskrav - ${e.message}", e)
             call.respond(
