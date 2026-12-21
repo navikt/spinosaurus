@@ -8,9 +8,9 @@ import org.apache.kafka.common.config.SslConfigs
 import org.apache.kafka.common.security.auth.SecurityProtocol
 import org.apache.kafka.common.serialization.StringDeserializer
 
-fun inntektsmeldingAivenProps(): Map<String, Any> = commonAivenProps() + consumerProps("inntektsmelding")
+fun inntektsmeldingAivenProps(): Map<String, Any> = commonAivenProps() + consumerProps("syfoinntektsmelding-im-v1")
 
-fun utsattOppgaveAivenProps(): Map<String, Any> = commonAivenProps() + consumerProps("oppgave")
+fun utsattOppgaveAivenProps(): Map<String, Any> = commonAivenProps() + consumerProps("syfoinntektsmelding-v1")
 
 fun commonAivenProps(): Map<String, String> =
     mapOf(
@@ -33,15 +33,15 @@ fun commonAivenProps(): Map<String, String> =
         SslConfigs.SSL_KEY_PASSWORD_CONFIG to Env.Kafka.credstorePassword,
     )
 
-fun consumerProps(consumerType: String): Map<String, Any> =
+fun consumerProps(consumerGroup: String): Map<String, Any> =
     mapOf(
         // viktig!
         ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG to "false",
         // også viktig - unngår at vi commiter for stort offset hvis vi henter flere og feiler midt i batchen
         ConsumerConfig.MAX_POLL_RECORDS_CONFIG to "1",
         ConsumerConfig.AUTO_OFFSET_RESET_CONFIG to "earliest",
-        ConsumerConfig.CLIENT_ID_CONFIG to "spinosaurus-$consumerType",
-        ConsumerConfig.GROUP_ID_CONFIG to "spinosaurus-$consumerType",
+        ConsumerConfig.CLIENT_ID_CONFIG to consumerGroup,
+        ConsumerConfig.GROUP_ID_CONFIG to consumerGroup,
         ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG to StringDeserializer::class.java,
         ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG to StringDeserializer::class.java,
     )

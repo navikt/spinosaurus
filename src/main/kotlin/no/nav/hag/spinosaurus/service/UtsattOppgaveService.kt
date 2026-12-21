@@ -43,7 +43,13 @@ class UtsattOppgaveService(
                 LocalDateTime.now() // opprett oppgave umiddelbart
             }
 
-        utsattOppgaveRepo.opprett(inntektsmeldingId, journalpostId, fnr, aktoerId, timeout)
+        utsattOppgaveRepo.opprett(
+            inntektsmeldingId = inntektsmeldingId,
+            journalpostId = journalpostId,
+            fnr = fnr,
+            aktoerId = aktoerId,
+            timeout = timeout,
+        )
     }
 
     fun hentUtgaatteOppgaver(): List<UtsattOppgaveEntitet> = utsattOppgaveRepo.hentUtgaatteOppgaver()
