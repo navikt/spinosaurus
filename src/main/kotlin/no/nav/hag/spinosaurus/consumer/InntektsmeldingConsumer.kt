@@ -6,8 +6,6 @@ import no.nav.hag.spinosaurus.exception.FantIkkeAktoerException
 import no.nav.hag.spinosaurus.mapping.mapInntektsmelding
 import no.nav.hag.spinosaurus.mapping.mapInntektsmeldingKontrakt
 import no.nav.hag.spinosaurus.producer.InntektsmeldingAivenProducer
-import no.nav.hag.spinosaurus.repository.Tilstand
-import no.nav.hag.spinosaurus.repository.UtsattOppgaveEntitet
 import no.nav.hag.spinosaurus.service.InntektsmeldingService
 import no.nav.hag.spinosaurus.service.UtsattOppgaveService
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.JournalfoertInntektsmelding
@@ -111,19 +109,11 @@ class InntektsmeldingConsumer(
         )
 
         utsattOppgaveService.opprett(
-            UtsattOppgaveEntitet(
-                fnr = inntektsmeldingFraSimba.sykmeldt.fnr.verdi,
-                aktørId = aktoerId,
-                journalpostId = journalpostId,
-                arkivreferanse = arkivReferanse,
-                inntektsmeldingId = inntektsmeldingFraSimba.id,
-                tilstand = Tilstand.Utsatt,
-                timeout = timeout,
-                gosysOppgaveId = null,
-                oppdatert = null,
-                speil = false,
-                utbetalingBruker = false,
-            ),
+            inntektsmeldingId = inntektsmeldingFraSimba.id,
+            journalpostId = journalpostId,
+            fnr = inntektsmeldingFraSimba.sykmeldt.fnr,
+            aktorId = aktoerId,
+            timeout = timeout,
         )
 
         val mappedInntektsmelding =

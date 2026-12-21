@@ -1,6 +1,8 @@
 package no.nav.hag.spinosaurus
 
 import no.nav.hag.spinosaurus.mapping.mapInntektsmelding
+import no.nav.hag.spinosaurus.repository.Tilstand
+import no.nav.hag.spinosaurus.repository.UtsattOppgaveEntitet
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.AarsakInnsending
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Arbeidsgiverperiode
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Avsender
@@ -22,6 +24,7 @@ import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
 import no.nav.helsearbeidsgiver.utils.wrapper.Orgnr
 import java.time.ZoneOffset
 import java.util.UUID
+import kotlin.random.Random
 import no.nav.hag.spinosaurus.domain.inntektsmelding.Inntektsmelding as SpinoInntektsmelding
 
 fun mockInntektsmelding(): Inntektsmelding =
@@ -125,3 +128,16 @@ fun mockTilSpinoInntektsmelding(im: Inntektsmelding): SpinoInntektsmelding =
         aktoerId = "2",
         im = im,
     )
+
+fun mockUtsattOppgave(): UtsattOppgaveEntitet =
+    UtsattOppgaveEntitet(
+        inntektsmeldingId = UUID.randomUUID(),
+        journalpostId = mockJournalpostId(),
+        tilstand = Tilstand.Utsatt,
+    )
+
+fun mockJournalpostId(): String = "mock-journalpost-id-${randomFourDigitNumber()}"
+
+fun mockAktoerId(): String = "mock-aktoer-id-${randomFourDigitNumber()}"
+
+fun randomFourDigitNumber(): Int = Random.nextInt(1000, 9999)
