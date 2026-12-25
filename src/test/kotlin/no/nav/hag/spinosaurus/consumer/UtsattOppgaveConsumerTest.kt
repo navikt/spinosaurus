@@ -1,11 +1,12 @@
 package no.nav.hag.spinosaurus.consumer
 
+import io.mockk.clearAllMocks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
-import no.nav.hag.spinosaurus.repository.DokumentTypeDTO
-import no.nav.hag.spinosaurus.repository.OppdateringstypeDTO
+import no.nav.hag.spinosaurus.repository.DokumentType
+import no.nav.hag.spinosaurus.repository.Oppdateringstype
 import no.nav.hag.spinosaurus.repository.UtsattOppgaveDTO
 import no.nav.hag.spinosaurus.service.UtsattOppgaveService
 import no.nav.hag.utils.bakgrunnsjobb.BakgrunnsjobbRepository
@@ -16,31 +17,48 @@ import java.time.LocalDateTime
 import java.util.UUID
 
 class UtsattOppgaveConsumerTest {
-    lateinit var consumer: UtsattOppgaveConsumer
-    val utsattOppgaveService: UtsattOppgaveService = mockk(relaxed = true)
-    val bakgrunnsjobbRepo: BakgrunnsjobbRepository = mockk(relaxed = true)
-    val topicName = "topic"
-    val timeout: LocalDateTime = LocalDateTime.now()
-    val utsattOppgaveDTO = UtsattOppgaveDTO(DokumentTypeDTO.Inntektsmelding, OppdateringstypeDTO.Opprett, UUID.randomUUID(), timeout)
+    val bakgrunnsjobbRepo = mockk<BakgrunnsjobbRepository>(relaxed = true)
+    val utsattOppgaveService = mockk<UtsattOppgaveService>(relaxed = true)
+    val consumer =
+        UtsattOppgaveConsumer(
+            kafkaConsumerTestProps(),
+            "topic",
+            bakgrunnsjobbRepo,
+            utsattOppgaveService,
+        )
+
+    val utsattOppgaveDto =
+        UtsattOppgaveDTO(
+            dokumentId = UUID.randomUUID(),
+            dokumentType = DokumentType.Inntektsmelding,
+            oppdateringstype = Oppdateringstype.Opprett,
+            timeout = LocalDateTime.now(),
+        )
     val raw = "raw"
 
     @BeforeEach
-    fun before() {
-        consumer = UtsattOppgaveConsumer(kafkaConsumerTestProps(), topicName, bakgrunnsjobbRepo, utsattOppgaveService)
+    fun setup() {
+        clearAllMocks()
     }
 
     @Test
     fun `Skal behandle UtsattOppgave`() {
-        consumer.behandle(utsattOppgaveDTO, raw)
-        verify(exactly = 1) { utsattOppgaveService.prosesser(any()) }
+        consumer.behandle(utsattOppgaveDto, raw)
+        verify(exactly = 1) {
+            utsattOppgaveService.behandleUtsattOppgave(
+                inntektsmeldingId = utsattOppgaveDto.dokumentId,
+                oppdateringstype = utsattOppgaveDto.oppdateringstype,
+                timeout = utsattOppgaveDto.timeout,
+            )
+        }
     }
 
     @Test
     fun `Skal opprette bakgrunnsjobb dersom behandling feiler`() {
         every {
-            utsattOppgaveService.prosesser(any())
+            utsattOppgaveService.behandleUtsattOppgave(any(), any(), any())
         } throws RuntimeException("Feil!")
-        consumer.behandle(utsattOppgaveDTO, raw)
+        consumer.behandle(utsattOppgaveDto, raw)
         verify(exactly = 1) { bakgrunnsjobbRepo.save(any()) }
     }
 

@@ -26,7 +26,6 @@ private val logger = "MapInntektsmeldingKontrakt".logger()
 
 fun mapInntektsmeldingKontrakt(
     arbeidstakerAktoerId: String,
-    arkivreferanse: String,
     inntektsmeldingId: UUID,
     inntektsmelding: Inntektsmelding,
 ): InntektsmeldingKontrakt =
@@ -44,10 +43,10 @@ fun mapInntektsmeldingKontrakt(
         inntektsdato = inntektsmelding.inntektsdato,
         refusjon = mapRefusjon(inntektsmelding),
         endringIRefusjoner = mapEndringIRefusjon(inntektsmelding),
-        opphoerAvNaturalytelser = mapOpphørAvNaturalytelser(inntektsmelding),
+        opphoerAvNaturalytelser = mapOpphoerAvNaturalytelser(inntektsmelding),
         gjenopptakelseNaturalytelser = mapGjenopptakelseAvNaturalytelser(inntektsmelding),
         status = mapStatus(inntektsmelding),
-        arkivreferanse = arkivreferanse,
+        arkivreferanse = inntektsmelding.arkivRefereranse,
         ferieperioder = mapFerieperioder(inntektsmelding),
         foersteFravaersdag = inntektsmelding.førsteFraværsdag,
         mottattDato = inntektsmelding.mottattDato,
@@ -128,7 +127,7 @@ private fun mapGjenopptakelseAvNaturalytelser(inntektsmelding: Inntektsmelding):
         )
     }
 
-private fun mapOpphørAvNaturalytelser(inntektsmelding: Inntektsmelding): List<OpphoerAvNaturalytelse> =
+private fun mapOpphoerAvNaturalytelser(inntektsmelding: Inntektsmelding): List<OpphoerAvNaturalytelse> =
     inntektsmelding.opphørAvNaturalYtelse.map { opphoer ->
         OpphoerAvNaturalytelse(
             mapNaturalytelseType(opphoer.naturalytelse),

@@ -93,7 +93,7 @@ class InntektsmeldingMapperFraInternTilKontraktTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = arrayOf("Ny", "ny", "TEST", "ugyldig", "", "ENDRING", "Endret"))
+    @ValueSource(strings = ["Ny", "ny", "TEST", "ugyldig", "", "ENDRING", "Endret"])
     fun `mapInntektsmeldingKontrakt felt arsakTilInnsending settes til defaultverdi Ny ved ugyldige verdier`(aarsak: String) {
         val inntektsmelding = mockInntektsmeldingSpino().copy(arsakTilInnsending = aarsak)
         val kontraktIM = mapImKontrakt(inntektsmelding)
@@ -152,7 +152,6 @@ class InntektsmeldingMapperFraInternTilKontraktTest {
 private fun mapImKontrakt(inntektsmelding: Inntektsmelding): InntektsmeldingKontrakt =
     mapInntektsmeldingKontrakt(
         arbeidstakerAktoerId = "123",
-        arkivreferanse = "arkivref123",
         inntektsmeldingId = UUID.randomUUID(),
         inntektsmelding = inntektsmelding,
     )

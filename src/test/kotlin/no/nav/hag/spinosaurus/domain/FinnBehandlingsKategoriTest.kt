@@ -70,7 +70,7 @@ class FinnBehandlingsKategoriTest {
                 beregnetInntekt = 11000.0,
             )
         assertEquals(
-            BehandlingsKategori.REFUSJON_LITEN_LØNN,
+            BehandlingsKategori.REFUSJON_LITEN_LOENN,
             finnBehandlingsKategori(inntektsmelding = inntektsmelding, speilRelatert = false, gjelderUtland = false),
         )
     }
