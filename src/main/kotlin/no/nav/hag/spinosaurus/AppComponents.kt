@@ -16,12 +16,11 @@ import no.nav.hag.spinosaurus.producer.InntektsmeldingAivenProducer
 import no.nav.hag.spinosaurus.recurring.FeiletUtsattOppgaveMeldingProsessor
 import no.nav.hag.spinosaurus.recurring.UtgaattOppgaveJobb
 import no.nav.hag.spinosaurus.repository.InntektsmeldingRepository
-import no.nav.hag.spinosaurus.repository.UtsattOppgaveDAO
-import no.nav.hag.spinosaurus.repository.UtsattOppgaveRepositoryImp
+import no.nav.hag.spinosaurus.repository.UtsattOppgaveRepository
 import no.nav.hag.spinosaurus.service.BehandlendeEnhetService
 import no.nav.hag.spinosaurus.service.InntektsmeldingService
 import no.nav.hag.spinosaurus.service.UtsattOppgaveService
-import no.nav.hag.spinosaurus.service.oppgave.OppgaveService
+import no.nav.hag.spinosaurus.service.oppgave.GosysOppgaveService
 import no.nav.hag.utils.bakgrunnsjobb.BakgrunnsjobbService
 import no.nav.hag.utils.bakgrunnsjobb.PostgresBakgrunnsjobbRepository
 import no.nav.helsearbeidsgiver.oppgave.OppgaveClient
@@ -42,15 +41,12 @@ class AppComponents {
     private val clients = Clients()
 
     val inntektsmeldingService = createInntektsmeldingService(dataSource)
-    private val utsattOppgaveRepository = UtsattOppgaveRepositoryImp(dataSource)
-    private val utsattOppgaveDao = UtsattOppgaveDAO(utsattOppgaveRepository)
-    private val behandlendeEnhetService = BehandlendeEnhetService(clients.pdl, clients.norg2)
-    private val oppgaveService = OppgaveService(clients.oppgave)
     private val utsattOppgaveService =
-        UtsattOppgaveService(
-            utsattOppgaveDao,
-            oppgaveService,
-            behandlendeEnhetService,
+        createUtsattOppgaveService(
+            dataSource,
+            clients.pdl,
+            clients.norg2,
+            clients.oppgave,
             inntektsmeldingService,
         )
     private val inntektsmeldingConsumer =
@@ -79,10 +75,7 @@ class AppComponents {
         )
     private val utgaattOppgaveJobb =
         UtgaattOppgaveJobb(
-            utsattOppgaveDao,
-            oppgaveService,
-            behandlendeEnhetService,
-            inntektsmeldingService,
+            utsattOppgaveService,
         ) { clients.leaderElectionClient.isLeader() }
 
     fun migrateDatabase() {
@@ -196,6 +189,24 @@ private class Clients {
 private fun createInntektsmeldingService(dataSource: DataSource): InntektsmeldingService {
     val repository = InntektsmeldingRepository(dataSource)
     return InntektsmeldingService(repository)
+}
+
+private fun createUtsattOppgaveService(
+    dataSource: DataSource,
+    pdlClient: PdlClient,
+    norg2Client: Norg2Client,
+    oppgaveClient: OppgaveClient,
+    inntektsmeldingService: InntektsmeldingService,
+): UtsattOppgaveService {
+    val utsattOppgaveRepository = UtsattOppgaveRepository(dataSource)
+    val behandlendeEnhetService = BehandlendeEnhetService(pdlClient, norg2Client)
+    val gosysOppgaveService = GosysOppgaveService(oppgaveClient)
+    return UtsattOppgaveService(
+        utsattOppgaveRepository,
+        behandlendeEnhetService,
+        gosysOppgaveService,
+        inntektsmeldingService,
+    )
 }
 
 private fun createInntektsmeldingConsumer(

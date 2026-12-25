@@ -26,7 +26,6 @@ private val logger = "MapInntektsmeldingKontrakt".logger()
 
 fun mapInntektsmeldingKontrakt(
     arbeidstakerAktoerId: String,
-    arkivreferanse: String,
     inntektsmeldingId: UUID,
     inntektsmelding: Inntektsmelding,
 ): InntektsmeldingKontrakt =
@@ -47,7 +46,7 @@ fun mapInntektsmeldingKontrakt(
         opphoerAvNaturalytelser = mapOpphoerAvNaturalytelser(inntektsmelding),
         gjenopptakelseNaturalytelser = mapGjenopptakelseAvNaturalytelser(inntektsmelding),
         status = mapStatus(inntektsmelding),
-        arkivreferanse = arkivreferanse,
+        arkivreferanse = inntektsmelding.arkivRefereranse,
         ferieperioder = mapFerieperioder(inntektsmelding),
         foersteFravaersdag = inntektsmelding.førsteFraværsdag,
         mottattDato = inntektsmelding.mottattDato,

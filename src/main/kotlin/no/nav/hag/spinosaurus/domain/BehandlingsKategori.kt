@@ -17,7 +17,7 @@ enum class BehandlingsKategori(
     IKKE_FRAVAER("Normal"),
     ;
 
-    fun getBehandlingsType(): String? = if (this == UTLAND) Behandlingstype.UTLAND else null
+    fun getBehandlingstype(): String? = if (this == UTLAND) Behandlingstype.UTLAND else null
 
     fun getBehandlingstema(): String? =
         when (this) {

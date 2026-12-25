@@ -2,6 +2,7 @@ package no.nav.hag.spinosaurus.service
 
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import io.mockk.clearAllMocks
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.jsonObject
@@ -16,6 +17,7 @@ import no.nav.helsearbeidsgiver.utils.test.wrapper.genererGyldig
 import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.util.UUID
 
@@ -25,6 +27,11 @@ class InntektsmeldingServiceTest {
 
     private val kjentId = UUID.randomUUID()
     private val ukjentId = UUID.randomUUID()
+
+    @BeforeEach
+    fun setup() {
+        clearAllMocks()
+    }
 
     @Test
     fun `hentInntektsmelding - inntektsmelding får fnr og aktør-ID fra entitetsobjektet`() {

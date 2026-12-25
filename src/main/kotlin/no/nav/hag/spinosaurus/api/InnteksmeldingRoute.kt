@@ -7,6 +7,9 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import no.nav.hag.spinosaurus.mapping.mapInntektsmeldingKontrakt
 import no.nav.hag.spinosaurus.service.InntektsmeldingService
 import no.nav.helsearbeidsgiver.utils.log.logger
@@ -29,7 +32,6 @@ fun Route.hentInntektsmelding(inntektsmeldingService: InntektsmeldingService) {
                 val mappedInntektsmelding =
                     mapInntektsmeldingKontrakt(
                         arbeidstakerAktoerId = inntektsmelding.aktorId,
-                        arkivreferanse = inntektsmelding.arkivRefereranse,
                         inntektsmeldingId = inntektsmeldingId,
                         inntektsmelding = inntektsmelding,
                     )
@@ -51,6 +53,9 @@ fun Route.hentInntektsmelding(inntektsmeldingService: InntektsmeldingService) {
                 HttpStatusCode.InternalServerError,
                 mapOf("code" to HttpStatusCode.InternalServerError.value, "message" to "Feil ved henting av inntektsmelding"),
             )
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
         }
     }
 }
@@ -72,6 +77,9 @@ fun Route.refusjonskrav(inntektsmeldingService: InntektsmeldingService) {
                 HttpStatusCode.InternalServerError,
                 mapOf("code" to HttpStatusCode.InternalServerError.value, "message" to "Feil ved henting av refusjonskrav"),
             )
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
         }
     }
 }
