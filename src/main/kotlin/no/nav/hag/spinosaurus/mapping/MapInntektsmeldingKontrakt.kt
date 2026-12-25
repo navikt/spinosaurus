@@ -43,7 +43,7 @@ fun mapInntektsmeldingKontrakt(
         inntektsdato = inntektsmelding.inntektsdato,
         refusjon = mapRefusjon(inntektsmelding),
         endringIRefusjoner = mapEndringIRefusjon(inntektsmelding),
-        opphoerAvNaturalytelser = mapOpphørAvNaturalytelser(inntektsmelding),
+        opphoerAvNaturalytelser = mapOpphoerAvNaturalytelser(inntektsmelding),
         gjenopptakelseNaturalytelser = mapGjenopptakelseAvNaturalytelser(inntektsmelding),
         status = mapStatus(inntektsmelding),
         arkivreferanse = inntektsmelding.arkivRefereranse,
@@ -127,7 +127,7 @@ private fun mapGjenopptakelseAvNaturalytelser(inntektsmelding: Inntektsmelding):
         )
     }
 
-private fun mapOpphørAvNaturalytelser(inntektsmelding: Inntektsmelding): List<OpphoerAvNaturalytelse> =
+private fun mapOpphoerAvNaturalytelser(inntektsmelding: Inntektsmelding): List<OpphoerAvNaturalytelse> =
     inntektsmelding.opphørAvNaturalYtelse.map { opphoer ->
         OpphoerAvNaturalytelse(
             mapNaturalytelseType(opphoer.naturalytelse),

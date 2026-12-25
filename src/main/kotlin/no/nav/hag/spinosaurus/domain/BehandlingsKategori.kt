@@ -12,7 +12,7 @@ enum class BehandlingsKategori(
     IKKE_REFUSJON("Utbetaling til bruker"),
     REFUSJON_UTEN_DATO("Normal"),
     REFUSJON_MED_DATO("Utbetaling til bruker"),
-    REFUSJON_LITEN_LØNN("Utbetaling til bruker"),
+    REFUSJON_LITEN_LOENN("Utbetaling til bruker"),
     BESTRIDER_SYKEMELDING("Bestrider sykmelding"),
     IKKE_FRAVAER("Normal"),
     ;
@@ -23,12 +23,12 @@ enum class BehandlingsKategori(
         when (this) {
             SPEIL_RELATERT -> Behandlingstema.SPEIL
             BESTRIDER_SYKEMELDING -> Behandlingstema.BESTRIDER_SYKEMELDING
-            IKKE_REFUSJON, REFUSJON_MED_DATO, REFUSJON_LITEN_LØNN -> Behandlingstema.UTBETALING_TIL_BRUKER
+            IKKE_REFUSJON, REFUSJON_MED_DATO, REFUSJON_LITEN_LOENN -> Behandlingstema.UTBETALING_TIL_BRUKER
             UTLAND -> null
             else -> Behandlingstema.NORMAL
         }
 
-    fun getUtbetalingBruker(): Boolean = this in listOf(IKKE_REFUSJON, REFUSJON_MED_DATO, REFUSJON_LITEN_LØNN)
+    fun getUtbetalingBruker(): Boolean = this in listOf(IKKE_REFUSJON, REFUSJON_MED_DATO, REFUSJON_LITEN_LOENN)
 }
 
 fun finnBehandlingsKategori(
@@ -53,7 +53,7 @@ fun finnBehandlingsKategori(
 
         inntektsmelding.beregnetInntekt == null -> BehandlingsKategori.REFUSJON_UTEN_DATO
 
-        inntektsmelding.refusjon.beloepPrMnd < inntektsmelding.beregnetInntekt -> BehandlingsKategori.REFUSJON_LITEN_LØNN
+        inntektsmelding.refusjon.beloepPrMnd < inntektsmelding.beregnetInntekt -> BehandlingsKategori.REFUSJON_LITEN_LOENN
 
         else -> BehandlingsKategori.REFUSJON_UTEN_DATO
     }

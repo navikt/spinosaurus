@@ -17,9 +17,6 @@ import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
 import io.mockk.every
 import io.mockk.mockk
-import no.nav.hag.spinosaurus.api.InntektsmeldingRefusjonskrav
-import no.nav.hag.spinosaurus.api.RefusjonskravRequest
-import no.nav.hag.spinosaurus.api.refusjonskrav
 import no.nav.hag.spinosaurus.service.InntektsmeldingService
 import no.nav.helsearbeidsgiver.utils.json.fromJson
 import no.nav.helsearbeidsgiver.utils.json.serializer.list

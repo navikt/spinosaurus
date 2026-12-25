@@ -59,10 +59,12 @@ fun Application.nais() {
             val liveResults = KubernetesProbeManager.runLivenessProbe()
             val combinedResults =
                 ProbeResult(
-                    liveResults.healthyComponents +
-                        liveResults.unhealthyComponents +
-                        readyResults.healthyComponents +
+                    listOf(
+                        liveResults.healthyComponents,
+                        liveResults.unhealthyComponents,
+                        readyResults.healthyComponents,
                         readyResults.unhealthyComponents,
+                    ).flatten(),
                 )
 
             returnResultOfChecks(combinedResults)

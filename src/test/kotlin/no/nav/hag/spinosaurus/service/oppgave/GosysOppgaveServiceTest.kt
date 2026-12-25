@@ -187,7 +187,7 @@ class GosysOppgaveServiceTest {
 
     @Test
     fun `Skal opprette oppgave med riktig behandlingstema og behandlingsType og utbetaling til bruker REFUSJON_LITEN_LØNN `() {
-        val behandlingsKategori = BehandlingsKategori.REFUSJON_LITEN_LØNN
+        val behandlingsKategori = BehandlingsKategori.REFUSJON_LITEN_LOENN
         assertBehandlingsTemaUtbetalingTilBruker(behandlingsKategori)
     }
 
