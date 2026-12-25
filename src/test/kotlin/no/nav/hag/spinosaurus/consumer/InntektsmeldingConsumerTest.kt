@@ -1,105 +1,107 @@
 package no.nav.hag.spinosaurus.consumer
 
+import io.mockk.Runs
+import io.mockk.clearAllMocks
+import io.mockk.coEvery
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
-import io.mockk.verify
+import io.mockk.verifySequence
 import no.nav.hag.spinosaurus.mockAgp
+import no.nav.hag.spinosaurus.mockAktoerId
 import no.nav.hag.spinosaurus.mockAvsenderSystem
 import no.nav.hag.spinosaurus.mockInntektsmelding
+import no.nav.hag.spinosaurus.mockJournalpostId
 import no.nav.hag.spinosaurus.producer.InntektsmeldingAivenProducer
 import no.nav.hag.spinosaurus.service.InntektsmeldingService
 import no.nav.hag.spinosaurus.service.UtsattOppgaveService
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Inntektsmelding
 import no.nav.helsearbeidsgiver.pdl.PdlClient
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
-import java.time.LocalDateTime
 import java.util.UUID
 
 class InntektsmeldingConsumerTest {
-    lateinit var consumer: InntektsmeldingConsumer
-    val inntektsmeldingService: InntektsmeldingService = mockk(relaxed = true)
-    val inntektsmeldingAivenProducer: InntektsmeldingAivenProducer = mockk(relaxed = true)
-    val utsattOppgaveService: UtsattOppgaveService = mockk(relaxed = true)
-    val pdlClient: PdlClient = mockk(relaxed = true)
-    val topicName = "helsearbeidsgiver.inntektsmelding"
-    val testNow: LocalDateTime = LocalDateTime.of(2025, 12, 5, 16, 45)
+    val pdlClient = mockk<PdlClient>()
+    val inntektsmeldingService = mockk<InntektsmeldingService>()
+    val utsattOppgaveService = mockk<UtsattOppgaveService>()
+    val inntektsmeldingAivenProducer = mockk<InntektsmeldingAivenProducer>()
+    val consumer =
+        InntektsmeldingConsumer(
+            kafkaConsumerTestProps(),
+            "helsearbeidsgiver.inntektsmelding",
+            pdlClient,
+            inntektsmeldingService,
+            utsattOppgaveService,
+            inntektsmeldingAivenProducer,
+        )
 
     @BeforeEach
-    fun before() {
-        consumer =
-            InntektsmeldingConsumer(
-                kafkaConsumerTestProps(),
-                topicName,
-                pdlClient,
-                inntektsmeldingService,
-                utsattOppgaveService,
-                inntektsmeldingAivenProducer,
-            )
-        mockkStatic(LocalDateTime::class)
-        every { LocalDateTime.now() } returns testNow
-    }
-
-    @AfterEach
-    fun after() {
-        unmockkStatic(LocalDateTime::class)
+    fun setup() {
+        clearAllMocks()
     }
 
     @Test
     fun `behandle med IM type Forespurt oppretter utsattOppgave med timeout inkludert forsinkelse og legger til IM på topic`() {
-        val timeoutNowPlusForsinkelse = LocalDateTime.now().plusHours(OPPRETT_OPPGAVE_FORSINKELSE)
-        val im = mockInntektsmelding()
+        val inntektsmelding = mockInntektsmelding()
+        val journalpostId = mockJournalpostId()
+        val aktoerId = mockAktoerId()
 
-        consumer.behandle("123456789", im)
+        coEvery { pdlClient.hentAktoerID(inntektsmelding.sykmeldt.fnr.verdi) } returns aktoerId
+        every { inntektsmeldingService.lagreBehandling(inntektsmelding, aktoerId, journalpostId, any()) } just Runs
+        every { utsattOppgaveService.opprett(inntektsmelding.id, journalpostId, inntektsmelding.sykmeldt.fnr, aktoerId, true) } just Runs
+        every { inntektsmeldingAivenProducer.sendTilTopicForBruker(any()) } just Runs
+        every { inntektsmeldingAivenProducer.sendTilTopicForVedtaksloesning(any()) } just Runs
 
-        verify {
-            utsattOppgaveService.opprett(
-                any(),
-                any(),
-                im.sykmeldt.fnr,
-                any(),
-                match {
-                    it.isEqual(timeoutNowPlusForsinkelse)
-                },
+        consumer.behandle(journalpostId, inntektsmelding)
+
+        verifySequence {
+            inntektsmeldingService.lagreBehandling(
+                inntektsmeldingFraSimba = inntektsmelding,
+                aktoerId = aktoerId,
+                journalpostId = journalpostId,
+                inntektsmeldingJson = any(),
             )
-        }
 
-        verify(exactly = 1) {
-            inntektsmeldingAivenProducer.sendTilTopicForVedtaksloesning(any())
+            utsattOppgaveService.opprett(
+                inntektsmeldingId = inntektsmelding.id,
+                journalpostId = journalpostId,
+                fnr = inntektsmelding.sykmeldt.fnr,
+                aktoerId = aktoerId,
+                skalSendesTilSpleis = true,
+            )
+
             inntektsmeldingAivenProducer.sendTilTopicForBruker(any())
+            inntektsmeldingAivenProducer.sendTilTopicForVedtaksloesning(any())
         }
     }
 
     @ParameterizedTest
     @MethodSource("inntektsmeldingerSomIkkeSkalTilSpleis")
     fun `behandle med IM med type X oppretter utsattOppgave med timeout now og legger ikke IM på topic for vedtaksloesning`(im: Inntektsmelding) {
-        val timeoutNow = LocalDateTime.now()
+        val journalpostId = mockJournalpostId()
+        val aktoerId = mockAktoerId()
 
-        consumer.behandle("123", im)
+        coEvery { pdlClient.hentAktoerID(im.sykmeldt.fnr.verdi) } returns aktoerId
+        every { inntektsmeldingService.lagreBehandling(im, aktoerId, journalpostId, any()) } just Runs
+        every { utsattOppgaveService.opprett(im.id, journalpostId, im.sykmeldt.fnr, aktoerId, false) } just Runs
+        every { inntektsmeldingAivenProducer.sendTilTopicForBruker(any()) } just Runs
 
-        verify {
+        consumer.behandle(journalpostId, im)
+
+        verifySequence {
             utsattOppgaveService.opprett(
-                any(),
-                any(),
-                im.sykmeldt.fnr,
-                any(),
-                match {
-                    it.isEqual(timeoutNow)
-                },
+                inntektsmeldingId = im.id,
+                journalpostId = journalpostId,
+                fnr = im.sykmeldt.fnr,
+                aktoerId = aktoerId,
+                skalSendesTilSpleis = false,
             )
-        }
 
-        verify(exactly = 0) {
-            inntektsmeldingAivenProducer.sendTilTopicForVedtaksloesning(any())
-        }
-        verify(exactly = 1) {
             inntektsmeldingAivenProducer.sendTilTopicForBruker(any())
         }
     }

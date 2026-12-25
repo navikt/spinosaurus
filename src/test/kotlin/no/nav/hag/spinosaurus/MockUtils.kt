@@ -124,8 +124,8 @@ fun mockAvsenderSystem(): AvsenderSystem =
 
 fun mockTilSpinoInntektsmelding(im: Inntektsmelding): SpinoInntektsmelding =
     mapInntektsmelding(
-        arkivreferanse = "im1",
-        aktoerId = "2",
+        aktoerId = mockAktoerId(),
+        journalpostId = mockJournalpostId(),
         im = im,
     )
 

@@ -16,13 +16,11 @@ import no.nav.helsearbeidsgiver.utils.json.toJson
 import no.nav.helsearbeidsgiver.utils.json.toPretty
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
+import no.nav.helsearbeidsgiver.utils.wrapper.Fnr
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.apache.kafka.clients.consumer.KafkaConsumer
 import java.time.Duration
-import java.time.LocalDateTime
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.Inntektsmelding as InntektsmeldingSimba
-
-const val OPPRETT_OPPGAVE_FORSINKELSE = 48L
 
 class InntektsmeldingConsumer(
     props: Map<String, Any>,
@@ -90,16 +88,14 @@ class InntektsmeldingConsumer(
         journalpostId: String,
         inntektsmeldingFraSimba: InntektsmeldingSimba,
     ) {
-        val aktoerId = hentAktoerIdFraPdl(inntektsmeldingFraSimba.sykmeldt.fnr.verdi)
-        val arkivReferanse = "im_$journalpostId"
-        val timeout =
-            if (inntektsmeldingFraSimba.skalSendesTilSpleis()) {
-                LocalDateTime.now().plusHours(OPPRETT_OPPGAVE_FORSINKELSE)
-            } else {
-                LocalDateTime.now() // opprett oppgave umiddelbart
-            }
+        val aktoerId = hentAktoerIdFraPdl(inntektsmeldingFraSimba.sykmeldt.fnr)
 
-        val inntektsmelding = mapInntektsmelding(arkivReferanse, aktoerId, inntektsmeldingFraSimba)
+        val inntektsmelding =
+            mapInntektsmelding(
+                aktoerId = aktoerId,
+                journalpostId = journalpostId,
+                im = inntektsmeldingFraSimba,
+            )
 
         inntektsmeldingService.lagreBehandling(
             inntektsmeldingFraSimba = inntektsmeldingFraSimba,
@@ -112,14 +108,13 @@ class InntektsmeldingConsumer(
             inntektsmeldingId = inntektsmeldingFraSimba.id,
             journalpostId = journalpostId,
             fnr = inntektsmeldingFraSimba.sykmeldt.fnr,
-            aktorId = aktoerId,
-            timeout = timeout,
+            aktoerId = aktoerId,
+            skalSendesTilSpleis = inntektsmeldingFraSimba.skalSendesTilSpleis(),
         )
 
         val mappedInntektsmelding =
             mapInntektsmeldingKontrakt(
                 arbeidstakerAktoerId = aktoerId,
-                arkivreferanse = arkivReferanse,
                 inntektsmeldingId = inntektsmeldingFraSimba.id,
                 inntektsmelding = inntektsmelding,
             )
@@ -131,16 +126,16 @@ class InntektsmeldingConsumer(
         }
     }
 
-    private fun hentAktoerIdFraPdl(fnr: String): String {
+    private fun hentAktoerIdFraPdl(fnr: Fnr): String {
         val aktoerId =
             runBlocking {
-                pdlClient.hentAktoerID(fnr)
+                pdlClient.hentAktoerID(fnr.verdi)
             }
 
         return if (aktoerId == null) {
             logger.error("Fant ikke aktør-ID.")
             sikkerLogger.error("Fant ikke aktør-ID for '$fnr'.")
-            throw FantIkkeAktoerException(null)
+            throw FantIkkeAktoerException()
         } else {
             aktoerId
         }

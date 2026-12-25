@@ -62,9 +62,12 @@ object Metrikk {
 
     fun tellUtsattOppgaveForkast() = utsattOppgaveForkast.labels("info").inc()
 
-    fun tellUtsattOppgaveOpprett() = utsattOppgaveOpprett.labels("info").inc()
-
-    fun tellUtsattOppgaveOpprettTimeout() = utsattOppgaveOpprettTimeout.labels("info").inc()
+    fun tellUtsattOppgaveOpprett(erTimeout: Boolean) =
+        if (erTimeout) {
+            utsattOppgaveOpprettTimeout
+        } else {
+            utsattOppgaveOpprett
+        }.labels("info").inc()
 
     fun tellUtsattOppgaveIrrelevant() = utsattOppgaveIrrelevant.labels("info").inc()
 }

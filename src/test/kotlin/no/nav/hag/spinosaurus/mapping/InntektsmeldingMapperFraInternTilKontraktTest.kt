@@ -152,7 +152,6 @@ class InntektsmeldingMapperFraInternTilKontraktTest {
 private fun mapImKontrakt(inntektsmelding: Inntektsmelding): InntektsmeldingKontrakt =
     mapInntektsmeldingKontrakt(
         arbeidstakerAktoerId = "123",
-        arkivreferanse = "arkivref123",
         inntektsmeldingId = UUID.randomUUID(),
         inntektsmelding = inntektsmelding,
     )

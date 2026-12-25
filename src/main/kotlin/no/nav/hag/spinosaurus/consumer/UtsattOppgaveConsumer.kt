@@ -1,14 +1,12 @@
 package no.nav.hag.spinosaurus.consumer
 
-import no.nav.hag.spinosaurus.json.UtsattOppgaveJsonMapper
 import no.nav.hag.spinosaurus.recurring.FeiletUtsattOppgaveMeldingProsessor
-import no.nav.hag.spinosaurus.repository.DokumentTypeDTO
+import no.nav.hag.spinosaurus.repository.DokumentType
 import no.nav.hag.spinosaurus.repository.UtsattOppgaveDTO
-import no.nav.hag.spinosaurus.repository.tilHandling
-import no.nav.hag.spinosaurus.service.OppgaveOppdatering
 import no.nav.hag.spinosaurus.service.UtsattOppgaveService
 import no.nav.hag.utils.bakgrunnsjobb.Bakgrunnsjobb
 import no.nav.hag.utils.bakgrunnsjobb.BakgrunnsjobbRepository
+import no.nav.helsearbeidsgiver.utils.json.fromJson
 import no.nav.helsearbeidsgiver.utils.log.MdcUtils
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
@@ -52,11 +50,11 @@ class UtsattOppgaveConsumer(
                 records.forEach { record ->
                     logger.info("Record offset: ${record.offset()}")
                     try {
-                        val raw: String = record.value()
+                        val json: String = record.value()
                         MdcUtils.withCallId {
-                            val utsattOppgaveDTO = UtsattOppgaveJsonMapper.fromJson(raw)
-                            if (utsattOppgaveDTO.dokumentType == DokumentTypeDTO.Inntektsmelding) {
-                                behandle(utsattOppgaveDTO, raw)
+                            val utsattOppgaveDTO = json.fromJson(UtsattOppgaveDTO.serializer())
+                            if (utsattOppgaveDTO.dokumentType == DokumentType.Inntektsmelding) {
+                                behandle(utsattOppgaveDTO, json)
                             }
                         }
                         con.commitSync()
@@ -78,17 +76,14 @@ class UtsattOppgaveConsumer(
 
     fun behandle(
         hendelse: UtsattOppgaveDTO,
-        raw: String,
+        json: String,
     ) {
         try {
             logger.info("Behandler UtsattOppgave...")
-            utsattOppgaveService.prosesser(
-                OppgaveOppdatering(
-                    hendelse.dokumentId,
-                    hendelse.oppdateringstype.tilHandling(),
-                    hendelse.timeout,
-                    hendelse.oppdateringstype,
-                ),
+            utsattOppgaveService.behandleUtsattOppgave(
+                hendelse.dokumentId,
+                hendelse.oppdateringstype,
+                hendelse.timeout,
             )
         } catch (_: Exception) {
             logger.info("Det oppstod en feil ved behandling av UtsattOppgave. Oppretter bakgrunnsjobb.")
@@ -97,7 +92,7 @@ class UtsattOppgaveConsumer(
                     type = FeiletUtsattOppgaveMeldingProsessor.JOB_TYPE,
                     kjoeretid = LocalDateTime.now().plusMinutes(30),
                     maksAntallForsoek = 10,
-                    data = raw,
+                    data = json,
                 ),
             )
         }

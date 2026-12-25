@@ -37,14 +37,14 @@ object Avsender {
 }
 
 fun mapInntektsmelding(
-    arkivreferanse: String,
     aktoerId: String,
+    journalpostId: String,
     im: InntektsmeldingV1,
 ): Inntektsmelding =
     Inntektsmelding(
         fnr = im.sykmeldt.fnr.verdi,
         aktorId = aktoerId,
-        arkivRefereranse = arkivreferanse,
+        arkivRefereranse = "im_$journalpostId",
         vedtaksperiodeId = im.vedtaksperiodeId,
         mottattDato = im.mottatt.toLocalDateTime(),
         arsakTilInnsending = im.aarsakInnsending.name,
