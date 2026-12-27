@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 val version = "1.0"
 val mainClass = "no.nav.hag.spinosaurus.AppKt"
 val group = "no.nav.hag.spinosaurus"
@@ -16,65 +18,52 @@ kotlin {
     jvmToolchain(25)
 }
 
-tasks.withType<Test> {
-    useJUnitPlatform()
-    testLogging {
-        events("passed", "skipped", "failed")
-        showStackTraces = true
-        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
-    }
-}
-
-tasks.named<Test>("test") {
-    include("**/*Test.class")
-    exclude("**/*Spec.class")
-}
-
-tasks.register<Test>("slowTests") {
-    description = "Runs slow tests"
-    include("**/*Spec.class")
-    exclude("**/*Test.class")
-    outputs.upToDateWhen { false }
-    group = "verification"
-    testClassesDirs = sourceSets["test"].output.classesDirs
-    classpath = sourceSets["test"].runtimeClasspath
-}
-
-tasks.jacocoTestReport {
-    dependsOn(tasks.test)
-    reports {
-        xml.required.set(true)
-        csv.required.set(false)
-        html.outputLocation.set(layout.buildDirectory.dir("jacocoHtml"))
-    }
-}
-
-tasks.test {
-    finalizedBy(tasks.jacocoTestReport) // report is always generated after tests run
-}
-
-tasks.jar {
-    val dependencies = configurations.runtimeClasspath.get()
-
-    archiveBaseName.set("app")
-
-    manifest {
-        attributes["Main-Class"] = mainClass
-        attributes["Class-Path"] =
-            dependencies.joinToString(separator = " ") {
-                it.name
-            }
+tasks {
+    withType<Test> {
+        useJUnitPlatform()
+        testLogging {
+            events("passed", "skipped", "failed")
+            showStackTraces = true
+            exceptionFormat = TestExceptionFormat.FULL
+        }
     }
 
-    doLast {
-        dependencies.forEach {
-            val file =
-                layout.buildDirectory
-                    .file("libs/${it.name}")
-                    .get()
-                    .asFile
-            if (!file.exists()) {
-                it.copyTo(file)
+    jacocoTestReport {
+        dependsOn(test)
+        reports {
+            xml.required.set(true)
+            csv.required.set(false)
+            html.outputLocation.set(layout.buildDirectory.dir("jacocoHtml"))
+        }
+    }
+
+    test {
+        finalizedBy(jacocoTestReport) // report is always generated after tests run
+    }
+
+    jar {
+        val dependencies = configurations.runtimeClasspath.get()
+
+        archiveBaseName.set("app")
+
+        manifest {
+            attributes["Main-Class"] = mainClass
+            attributes["Class-Path"] =
+                dependencies.joinToString(separator = " ") {
+                    it.name
+                }
+        }
+
+        doLast {
+            dependencies.forEach {
+                val file =
+                    layout.buildDirectory
+                        .file("libs/${it.name}")
+                        .get()
+                        .asFile
+                if (!file.exists()) {
+                    it.copyTo(file)
+                }
             }
         }
     }
