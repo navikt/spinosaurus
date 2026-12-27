@@ -1,12 +1,14 @@
 package no.nav.hag.spinosaurus.client
 
-import com.fasterxml.jackson.annotation.JsonProperty
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.forms.submitForm
 import io.ktor.http.parameters
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
 
@@ -42,12 +44,16 @@ class AuthClient(
 
 private const val IDENTITY_PROVIDER_AZURE_AD = "azuread"
 
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
 private data class ResponseSuccess(
-    @JsonProperty("access_token")
+    @JsonNames("access_token")
     val accessToken: String,
 )
 
+@Serializable
+@OptIn(ExperimentalSerializationApi::class)
 private data class ResponseError(
-    @JsonProperty("error_description")
+    @JsonNames("error_description")
     val errorDescription: String,
 )

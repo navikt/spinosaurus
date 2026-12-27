@@ -1,9 +1,6 @@
 package no.nav.hag.spinosaurus.api
 
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import io.ktor.http.ContentType
-import io.ktor.serialization.jackson.JacksonConverter
-import io.ktor.serialization.jackson.jackson
+import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.auth.authenticate
@@ -12,25 +9,23 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.swagger.swaggerUI
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
+import kotlinx.serialization.Serializable
 import no.nav.hag.spinosaurus.Env
-import no.nav.hag.spinosaurus.json.customObjectMapper
 import no.nav.hag.spinosaurus.service.InntektsmeldingService
+import no.nav.helsearbeidsgiver.utils.json.fromJson
+import no.nav.helsearbeidsgiver.utils.json.jsonConfig
+import no.nav.helsearbeidsgiver.utils.json.serializer.list
 import no.nav.security.token.support.v3.IssuerConfig
 import no.nav.security.token.support.v3.TokenSupportConfig
 import no.nav.security.token.support.v3.tokenValidationSupport
-
-private val objectMapper = customObjectMapper()
 
 fun Application.inntektsmeldingModule(inntektsmeldingService: InntektsmeldingService) {
     customAuthentication()
 
     install(ContentNegotiation) {
-        register(ContentType.Application.Json, JacksonConverter(objectMapper))
-        // Kan denne fjernes? JavaTimeModule er allerede registrert i customObjectMapper
-        jackson {
-            registerModule(JavaTimeModule())
-        }
+        json(jsonConfig)
     }
+
     routing {
         swaggerUI(path = "swagger", swaggerFile = "openapi/documentation.yaml")
         route("/api/v1") {
@@ -45,10 +40,13 @@ fun Application.inntektsmeldingModule(inntektsmeldingService: InntektsmeldingSer
 }
 
 private fun Application.customAuthentication() {
+    val issuer = "hagproxy"
+    val claimAzp = "azp"
+
     val config =
         TokenSupportConfig(
             IssuerConfig(
-                name = Auth.ISSUER,
+                name = issuer,
                 discoveryUrl = Env.Auth.discoveryUrl,
                 acceptedAudience = Env.Auth.acceptedAudience,
             ),
@@ -56,8 +54,8 @@ private fun Application.customAuthentication() {
 
     val allowList =
         Env.Auth.preauthorizedApps
-            .let { objectMapper.readTree(it) }
-            .map { it["clientId"].asText() }
+            .fromJson(PreauthorizedApp.serializer().list())
+            .map { it.clientId }
 
     authentication {
         tokenValidationSupport(
@@ -65,15 +63,15 @@ private fun Application.customAuthentication() {
             additionalValidation = {
                 val clientId =
                     it
-                        .getClaims(Auth.ISSUER)
-                        .getStringClaim(Auth.CLAIM_AZP)
+                        .getClaims(issuer)
+                        .getStringClaim(claimAzp)
                 clientId in allowList
             },
         )
     }
 }
 
-private object Auth {
-    const val ISSUER = "hagproxy"
-    const val CLAIM_AZP = "azp"
-}
+@Serializable
+private class PreauthorizedApp(
+    val clientId: String,
+)
