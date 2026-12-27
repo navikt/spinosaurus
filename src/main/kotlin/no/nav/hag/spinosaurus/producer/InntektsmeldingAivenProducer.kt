@@ -1,11 +1,10 @@
 package no.nav.hag.spinosaurus.producer
 
-import no.nav.helsearbeidsgiver.utils.json.parseJson
+import no.nav.hag.kontrakt.inntektsmelding.Inntektsmelding
+import no.nav.helsearbeidsgiver.utils.json.toJson
 import no.nav.helsearbeidsgiver.utils.json.toPretty
 import no.nav.helsearbeidsgiver.utils.log.logger
 import no.nav.helsearbeidsgiver.utils.log.sikkerLogger
-import no.nav.inntektsmelding.kontrakt.serde.JacksonJsonConfig
-import no.nav.inntektsmeldingkontrakt.Inntektsmelding
 import org.apache.kafka.clients.producer.KafkaProducer
 import org.apache.kafka.clients.producer.ProducerRecord
 
@@ -18,7 +17,6 @@ class InntektsmeldingAivenProducer(
     private val logger = logger()
     private val sikkerLogger = sikkerLogger()
 
-    private val objectMapper = JacksonJsonConfig.opprettObjectMapper()
     private val kafkaProducer = KafkaProducer<String, String>(producerProperties)
 
     fun sendTilTopicForVedtaksloesning(inntektsmelding: Inntektsmelding) {
@@ -33,16 +31,16 @@ class InntektsmeldingAivenProducer(
         topic: String,
         inntektsmelding: Inntektsmelding,
     ) {
-        val imJson = objectMapper.writeValueAsString(inntektsmelding)
+        val imJson = inntektsmelding.toJson(Inntektsmelding.serializer())
 
         logger.info("Publiserer på '$topic' inntektsmelding med ID '${inntektsmelding.inntektsmeldingId}'.")
-        sikkerLogger.info("Publiserer på '$topic':\n${imJson.parseJson().toPretty()}")
+        sikkerLogger.info("Publiserer på '$topic':\n${imJson.toPretty()}")
 
         kafkaProducer.send(
             ProducerRecord(
                 topic,
                 inntektsmelding.arbeidstakerFnr,
-                imJson,
+                imJson.toString(),
             ),
         )
     }

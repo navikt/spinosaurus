@@ -4,6 +4,7 @@ import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
+import no.nav.hag.kontrakt.inntektsmelding.Arbeidsgivertype
 import no.nav.hag.spinosaurus.domain.inntektsmelding.RapportertInntekt
 import no.nav.hag.spinosaurus.mockInntektsmeldingSpino
 import no.nav.helsearbeidsgiver.utils.json.fromJson
@@ -11,7 +12,6 @@ import no.nav.helsearbeidsgiver.utils.test.date.april
 import no.nav.helsearbeidsgiver.utils.test.date.mars
 import no.nav.helsearbeidsgiver.utils.test.date.november
 import no.nav.helsearbeidsgiver.utils.test.json.removeJsonWhitespace
-import no.nav.inntektsmeldingkontrakt.Arbeidsgivertype
 import org.junit.jupiter.api.Test
 
 class MapInntektsmeldingKontraktKtTest {
