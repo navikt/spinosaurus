@@ -1,5 +1,7 @@
 package no.nav.hag.spinosaurus.mapping
 
+import no.nav.hag.kontrakt.inntektsmelding.ArsakTilInnsending
+import no.nav.hag.kontrakt.inntektsmelding.Format
 import no.nav.hag.spinosaurus.domain.inntektsmelding.AvsenderSystem
 import no.nav.hag.spinosaurus.domain.inntektsmelding.Inntektsmelding
 import no.nav.hag.spinosaurus.domain.inntektsmelding.Kontaktinformasjon
@@ -10,8 +12,6 @@ import no.nav.hag.spinosaurus.mockInntektsmeldingSpino
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.RedusertLoennIAgp
 import no.nav.helsearbeidsgiver.domene.inntektsmelding.v1.til
 import no.nav.helsearbeidsgiver.utils.test.date.januar
-import no.nav.inntektsmeldingkontrakt.ArsakTilInnsending
-import no.nav.inntektsmeldingkontrakt.Format
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import java.util.UUID
-import no.nav.inntektsmeldingkontrakt.Inntektsmelding as InntektsmeldingKontrakt
-import no.nav.inntektsmeldingkontrakt.MottaksKanal as MottaksKanalKontrakt
+import no.nav.hag.kontrakt.inntektsmelding.Inntektsmelding as InntektsmeldingKontrakt
+import no.nav.hag.kontrakt.inntektsmelding.MottaksKanal as MottaksKanalKontrakt
 
 class InntektsmeldingMapperFraInternTilKontraktTest {
     @Test

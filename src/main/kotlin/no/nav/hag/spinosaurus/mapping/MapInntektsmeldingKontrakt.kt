@@ -1,26 +1,26 @@
 package no.nav.hag.spinosaurus.mapping
 
+import no.nav.hag.kontrakt.inntektsmelding.Arbeidsgivertype
+import no.nav.hag.kontrakt.inntektsmelding.ArsakTilInnsending
+import no.nav.hag.kontrakt.inntektsmelding.EndringIRefusjon
+import no.nav.hag.kontrakt.inntektsmelding.Format
+import no.nav.hag.kontrakt.inntektsmelding.GjenopptakelseNaturalytelse
+import no.nav.hag.kontrakt.inntektsmelding.InntektEndringAarsak
+import no.nav.hag.kontrakt.inntektsmelding.MottaksKanal
+import no.nav.hag.kontrakt.inntektsmelding.OpphoerAvNaturalytelse
+import no.nav.hag.kontrakt.inntektsmelding.Periode
+import no.nav.hag.kontrakt.inntektsmelding.Refusjon
+import no.nav.hag.kontrakt.inntektsmelding.Status
 import no.nav.hag.spinosaurus.domain.inntektsmelding.AvsenderSystem
 import no.nav.hag.spinosaurus.domain.inntektsmelding.Inntektsmelding
 import no.nav.hag.spinosaurus.domain.inntektsmelding.Naturalytelse
 import no.nav.hag.spinosaurus.domain.inntektsmelding.SpinnInntektEndringAarsak
 import no.nav.helsearbeidsgiver.utils.log.logger
-import no.nav.inntektsmeldingkontrakt.Arbeidsgivertype
-import no.nav.inntektsmeldingkontrakt.ArsakTilInnsending
-import no.nav.inntektsmeldingkontrakt.EndringIRefusjon
-import no.nav.inntektsmeldingkontrakt.Format
-import no.nav.inntektsmeldingkontrakt.GjenopptakelseNaturalytelse
-import no.nav.inntektsmeldingkontrakt.InntektEndringAarsak
-import no.nav.inntektsmeldingkontrakt.MottaksKanal
-import no.nav.inntektsmeldingkontrakt.OpphoerAvNaturalytelse
-import no.nav.inntektsmeldingkontrakt.Periode
-import no.nav.inntektsmeldingkontrakt.Refusjon
-import no.nav.inntektsmeldingkontrakt.Status
 import java.util.UUID
+import no.nav.hag.kontrakt.inntektsmelding.AvsenderSystem as AvsenderSystemKontrakt
+import no.nav.hag.kontrakt.inntektsmelding.Inntektsmelding as InntektsmeldingKontrakt
+import no.nav.hag.kontrakt.inntektsmelding.Naturalytelse as NaturalytelseKontrakt
 import no.nav.hag.spinosaurus.domain.inntektsmelding.MottaksKanal as Kanal
-import no.nav.inntektsmeldingkontrakt.AvsenderSystem as AvsenderSystemKontrakt
-import no.nav.inntektsmeldingkontrakt.Inntektsmelding as InntektsmeldingKontrakt
-import no.nav.inntektsmeldingkontrakt.Naturalytelse as NaturalytelseKontrakt
 
 private val logger = "MapInntektsmeldingKontrakt".logger()
 
