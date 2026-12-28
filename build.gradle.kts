@@ -9,7 +9,7 @@ plugins {
     kotlin("plugin.serialization")
     id("io.kotest")
     id("org.jmailen.kotlinter")
-    id("com.github.ben-manes.versions")
+    id("io.github.ben-manes.versions")
     jacoco
     application
 }
@@ -82,7 +82,6 @@ repositories {
 }
 
 dependencies {
-    val apacheKafkaStreamsVersion = project.property("apacheKafkaStreamsVersion") as String
     val bakgrunnsjobbVersion = project.property("bakgrunnsjobbVersion") as String
     val cxfVersion = project.property("cxfVersion") as String
     val flywayVersion = project.property("flywayVersion") as String
@@ -91,6 +90,7 @@ dependencies {
     val hikariVersion = project.property("hikariVersion") as String
     val imkontraktVersion = project.property("imkontraktVersion") as String
     val junitJupiterVersion = project.property("junitJupiterVersion") as String
+    val kafkaClientsVersion = project.property("kafkaClientsVersion") as String
     val kotestVersion = project.property("kotestVersion") as String
     val kotlinxCoroutinesVersion = project.property("kotlinxCoroutinesVersion") as String
     val kotlinxSerializationVersion = project.property("kotlinxSerializationVersion") as String
@@ -130,18 +130,14 @@ dependencies {
     implementation("no.nav.sykepenger.kontrakter:inntektsmelding-kontrakt:$imkontraktVersion")
     implementation("org.apache.cxf:cxf-core:$cxfVersion")
     implementation("org.apache.cxf:cxf-rt-databinding-jaxb:$cxfVersion")
-    implementation("org.apache.kafka:kafka-streams:$apacheKafkaStreamsVersion")
+    implementation("org.apache.kafka:kafka-clients:$kafkaClientsVersion")
     implementation("org.flywaydb:flyway-core:$flywayVersion")
     implementation("org.flywaydb:flyway-database-postgresql:$flywayVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:$kotlinxCoroutinesVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:$kotlinxSerializationVersion")
     implementation("org.postgresql:postgresql:$postgresVersion")
     implementation("org.slf4j:slf4j-api:$slf4Version")
-    constraints {
-        implementation("io.netty:netty-handler:4.2.19.Final") {
-            because("Fikse CVE-2026-75595")
-        }
-    }
+
     runtimeOnly("ch.qos.logback:logback-classic:$logbackClassicVersion")
 
     testImplementation(testFixtures("no.nav.helsearbeidsgiver:utils:$hagUtilsVersion"))
