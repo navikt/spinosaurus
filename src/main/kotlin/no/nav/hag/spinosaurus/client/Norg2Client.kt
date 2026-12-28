@@ -8,6 +8,7 @@ import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.withCharset
+import kotlinx.serialization.Serializable
 import no.nav.helsearbeidsgiver.utils.log.MdcUtils
 
 /**
@@ -53,12 +54,14 @@ class Norg2Client(
     }
 }
 
+@Serializable
 private data class ArbeidsfordelingRequest(
     val tema: String,
-    val diskresjonskode: String? = null,
-    val geografiskOmraade: String? = null,
+    val diskresjonskode: String?,
+    val geografiskOmraade: String?,
 )
 
+@Serializable
 private data class ArbeidsfordelingResponse(
     val enhetNr: String? = null,
 )

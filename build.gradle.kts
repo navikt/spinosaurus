@@ -90,7 +90,6 @@ dependencies {
     val hagUtilsVersion = project.property("hagUtilsVersion") as String
     val hikariVersion = project.property("hikariVersion") as String
     val imkontraktVersion = project.property("imkontraktVersion") as String
-    val jacksonVersion = project.property("jacksonVersion") as String
     val junitJupiterVersion = project.property("junitJupiterVersion") as String
     val kotestVersion = project.property("kotestVersion") as String
     val kotlinxCoroutinesVersion = project.property("kotlinxCoroutinesVersion") as String
@@ -107,14 +106,11 @@ dependencies {
     val testcontainersVersion = project.property("testcontainersVersion") as String
     val tokenSupportVersion = project.property("tokenSupportVersion") as String
 
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jdk8:$jacksonVersion")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:$jacksonVersion")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin:$jacksonVersion")
     implementation("com.zaxxer:HikariCP:$hikariVersion")
     implementation("io.ktor:ktor-client-apache5:$ktorVersion")
     implementation("io.ktor:ktor-client-content-negotiation:$ktorVersion")
     implementation("io.ktor:ktor-client-core:$ktorVersion")
-    implementation("io.ktor:ktor-serialization-jackson:$ktorVersion")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
     implementation("io.ktor:ktor-server-auth:$ktorVersion")
     implementation("io.ktor:ktor-server-content-negotiation:$ktorVersion")
     implementation("io.ktor:ktor-server-core:$ktorVersion")
