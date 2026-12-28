@@ -9,4 +9,4 @@ jobs:
   ktlint:
     uses: navikt/hag-workflows/.github/workflows/ktlint.yml@main
     with:
-      ktlint-version: 1.8.0
+      ktlint-version: 2.0.0

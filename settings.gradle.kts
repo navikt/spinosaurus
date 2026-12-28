@@ -11,6 +11,6 @@ pluginManagement {
         kotlin("plugin.serialization") version kotlinVersion
         id("io.kotest") version kotestVersion
         id("org.jmailen.kotlinter") version kotlinterVersion
-        id("com.github.ben-manes.versions") version versionsVersion
+        id("io.github.ben-manes.versions") version versionsVersion
     }
 }
