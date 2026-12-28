@@ -1,6 +1,7 @@
 package no.nav.hag.spinosaurus.consumer
 
 import kotlinx.coroutines.runBlocking
+import no.nav.hag.spinosaurus.HealthStatus
 import no.nav.hag.spinosaurus.domain.inntektsmelding.Inntektsmelding
 import no.nav.hag.spinosaurus.exception.FantIkkeAktoerException
 import no.nav.hag.spinosaurus.mapping.mapInntektsmelding
@@ -29,13 +30,10 @@ class InntektsmeldingConsumer(
     private val inntektsmeldingService: InntektsmeldingService,
     private val utsattOppgaveService: UtsattOppgaveService,
     private val inntektsmeldingAivenProducer: InntektsmeldingAivenProducer,
-) : ReadynessComponent,
-    LivenessComponent {
+) : HealthStatus() {
     private val logger = logger()
     private val sikkerLogger = sikkerLogger()
 
-    private var isReady = false
-    private var hasError = false
     private val consumer = KafkaConsumer<String, String>(props)
 
     init {
@@ -47,7 +45,7 @@ class InntektsmeldingConsumer(
         logger.info("Starter InntektsmeldingConsumer...")
         consumer.use {
             isReady = true
-            while (!hasError) {
+            while (isAlive) {
                 it
                     .poll(Duration.ofMillis(100))
                     .forEach { record ->
@@ -55,9 +53,9 @@ class InntektsmeldingConsumer(
                             behandleRecord(record)
                             it.commitSync()
                         } catch (e: Throwable) {
-                            sikkerLogger.error("InntektsmeldingConsumer: Klarte ikke behandle: ${record.value()}", e)
                             logger.error("InntektsmeldingConsumer: Klarte ikke behandle hendelse. Stopper lytting!")
-                            hasError = true
+                            sikkerLogger.error("InntektsmeldingConsumer: Klarte ikke behandle: ${record.value()}", e)
+                            isAlive = false
                         }
                     }
             }
@@ -138,18 +136,6 @@ class InntektsmeldingConsumer(
             throw FantIkkeAktoerException()
         } else {
             aktoerId
-        }
-    }
-
-    override suspend fun runReadynessCheck() {
-        if (!isReady) {
-            throw IllegalStateException("Lytting på hendelser er ikke klar ennå")
-        }
-    }
-
-    override suspend fun runLivenessCheck() {
-        if (hasError) {
-            throw IllegalStateException("Det har oppstått en feil og slutter å lytte på hendelser")
         }
     }
 }

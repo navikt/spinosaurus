@@ -1,6 +1,5 @@
 package no.nav.hag.spinosaurus.api
 
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
@@ -10,15 +9,17 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
-import io.ktor.serialization.jackson.jackson
+import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.install
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.routing.routing
+import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import io.mockk.every
 import io.mockk.mockk
 import no.nav.hag.spinosaurus.service.InntektsmeldingService
 import no.nav.helsearbeidsgiver.utils.json.fromJson
+import no.nav.helsearbeidsgiver.utils.json.jsonConfig
 import no.nav.helsearbeidsgiver.utils.json.serializer.list
 import no.nav.helsearbeidsgiver.utils.json.toJson
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -44,10 +45,8 @@ class InntektsmeldingRouteTest {
                 InntektsmeldingRefusjonskrav(b, null),
             )
         testApplication {
-            application {
-                install(ContentNegotiation) { jackson { registerModule(JavaTimeModule()) } }
-                routing { refusjonskrav(inntektsmeldingService) }
-            }
+            setupRoute()
+
             val response =
                 client.post("/refusjonskrav") {
                     contentType(ContentType.Application.Json)
@@ -66,10 +65,8 @@ class InntektsmeldingRouteTest {
     @Test
     fun refusjonskravUgyldigUuidGir400() {
         testApplication {
-            application {
-                install(ContentNegotiation) { jackson { registerModule(JavaTimeModule()) } }
-                routing { refusjonskrav(inntektsmeldingService) }
-            }
+            setupRoute()
+
             val response =
                 client.post("/refusjonskrav") {
                     contentType(ContentType.Application.Json)
@@ -83,10 +80,8 @@ class InntektsmeldingRouteTest {
     fun refusjonskravTomListeGir200MedTomListe() {
         every { inntektsmeldingService.hentRefusjonskrav(emptySet()) } returns emptyList()
         testApplication {
-            application {
-                install(ContentNegotiation) { jackson { registerModule(JavaTimeModule()) } }
-                routing { refusjonskrav(inntektsmeldingService) }
-            }
+            setupRoute()
+
             val response =
                 client.post("/refusjonskrav") {
                     contentType(ContentType.Application.Json)
@@ -94,6 +89,16 @@ class InntektsmeldingRouteTest {
                 }
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals("[]", response.bodyAsText().replace(Regex("\\s"), ""))
+        }
+    }
+
+    private fun ApplicationTestBuilder.setupRoute() {
+        application {
+            install(ContentNegotiation) {
+                json(jsonConfig)
+            }
+
+            routing { refusjonskrav(inntektsmeldingService) }
         }
     }
 }

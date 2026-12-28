@@ -10,6 +10,7 @@ import io.ktor.server.routing.post
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.serialization.Serializable
 import no.nav.hag.spinosaurus.mapping.mapInntektsmeldingKontrakt
 import no.nav.hag.spinosaurus.service.InntektsmeldingService
 import no.nav.helsearbeidsgiver.utils.log.logger
@@ -42,7 +43,7 @@ fun Route.hentInntektsmelding(inntektsmeldingService: InntektsmeldingService) {
             } else {
                 call.respond(
                     HttpStatusCode.NotFound,
-                    mapOf("code" to HttpStatusCode.NotFound.value, "message" to "Inntektsmelding ikke funnet"),
+                    ErrorResponse(HttpStatusCode.NotFound.value, "Inntektsmelding ikke funnet"),
                 )
                 return@get
             }
@@ -51,7 +52,7 @@ fun Route.hentInntektsmelding(inntektsmeldingService: InntektsmeldingService) {
             sikkerLogger().error("Fikk feil for inntektsmelding id $inntektsmeldingId - ${e.message}", e)
             call.respond(
                 HttpStatusCode.InternalServerError,
-                mapOf("code" to HttpStatusCode.InternalServerError.value, "message" to "Feil ved henting av inntektsmelding"),
+                ErrorResponse(HttpStatusCode.InternalServerError.value, "Feil ved henting av inntektsmelding"),
             )
             if (e is CancellationException) {
                 currentCoroutineContext().ensureActive()
@@ -68,14 +69,14 @@ fun Route.refusjonskrav(inntektsmeldingService: InntektsmeldingService) {
         } catch (_: BadRequestException) {
             call.respond(
                 HttpStatusCode.BadRequest,
-                mapOf("code" to HttpStatusCode.BadRequest.value, "message" to "Ugyldig request. Forventet liste med inntektsmelding-UUIDer"),
+                ErrorResponse(HttpStatusCode.BadRequest.value, "Ugyldig request. Forventet liste med inntektsmelding-UUIDer"),
             )
         } catch (e: Exception) {
             logger().error("Feil ved henting av refusjonskrav (se securelogs for mer detaljer)")
             sikkerLogger().error("Feil ved henting av refusjonskrav - ${e.message}", e)
             call.respond(
                 HttpStatusCode.InternalServerError,
-                mapOf("code" to HttpStatusCode.InternalServerError.value, "message" to "Feil ved henting av refusjonskrav"),
+                ErrorResponse(HttpStatusCode.InternalServerError.value, "Feil ved henting av refusjonskrav"),
             )
             if (e is CancellationException) {
                 currentCoroutineContext().ensureActive()
@@ -83,3 +84,9 @@ fun Route.refusjonskrav(inntektsmeldingService: InntektsmeldingService) {
         }
     }
 }
+
+@Serializable
+private data class ErrorResponse(
+    val code: Int,
+    val message: String,
+)
