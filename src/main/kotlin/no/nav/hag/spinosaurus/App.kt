@@ -23,7 +23,7 @@ fun main() {
             factory = Netty,
             port = 8080,
             module = {
-                nais()
+                nais(components.health)
                 inntektsmeldingModule(components.inntektsmeldingService)
             },
         ).also {

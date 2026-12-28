@@ -1,5 +1,6 @@
 package no.nav.hag.spinosaurus.consumer
 
+import no.nav.hag.spinosaurus.HealthStatus
 import no.nav.hag.spinosaurus.recurring.FeiletUtsattOppgaveMeldingProsessor
 import no.nav.hag.spinosaurus.repository.DokumentType
 import no.nav.hag.spinosaurus.repository.UtsattOppgaveDTO
@@ -19,13 +20,10 @@ class UtsattOppgaveConsumer(
     topicName: String,
     private val bakgrunnsjobbRepo: BakgrunnsjobbRepository,
     private val utsattOppgaveService: UtsattOppgaveService,
-) : ReadynessComponent,
-    LivenessComponent {
+) : HealthStatus() {
     private val logger = logger()
     private val sikkerLogger = sikkerLogger()
 
-    private var isReady = false
-    private var hasError = false
     private val consumer = KafkaConsumer<String, String>(props)
 
     init {
@@ -33,19 +31,11 @@ class UtsattOppgaveConsumer(
         consumer.subscribe(listOf(topicName))
     }
 
-    fun setIsReady(isReady: Boolean) {
-        this.isReady = isReady
-    }
-
-    fun setHasError(hasError: Boolean) {
-        this.hasError = hasError
-    }
-
     fun start() {
         logger.info("Starter UtsattOppgaveConsumer...")
         consumer.use { con ->
-            setIsReady(true)
-            while (!hasError) {
+            isReady = true
+            while (isAlive) {
                 val records = con.poll(Duration.ofMillis(1000))
                 records.forEach { record ->
                     logger.info("Record offset: ${record.offset()}")
@@ -63,7 +53,7 @@ class UtsattOppgaveConsumer(
                             logger.error(it)
                             sikkerLogger.error(it, e)
                         }
-                        setHasError(true)
+                        isAlive = false
                     }
                 }
             }
@@ -95,18 +85,6 @@ class UtsattOppgaveConsumer(
                     data = json,
                 ),
             )
-        }
-    }
-
-    override suspend fun runReadynessCheck() {
-        if (!isReady) {
-            throw IllegalStateException("Lytting er ikke klar ennå")
-        }
-    }
-
-    override suspend fun runLivenessCheck() {
-        if (hasError) {
-            throw IllegalStateException("Det har oppstått en feil og slutter å lytte")
         }
     }
 }

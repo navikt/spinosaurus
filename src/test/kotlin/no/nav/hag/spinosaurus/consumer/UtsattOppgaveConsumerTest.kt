@@ -1,10 +1,12 @@
 package no.nav.hag.spinosaurus.consumer
 
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
 import io.mockk.clearAllMocks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.coroutines.runBlocking
+import io.mockk.verifySequence
 import no.nav.hag.spinosaurus.repository.DokumentType
 import no.nav.hag.spinosaurus.repository.Oppdateringstype
 import no.nav.hag.spinosaurus.repository.UtsattOppgaveDTO
@@ -12,7 +14,6 @@ import no.nav.hag.spinosaurus.service.UtsattOppgaveService
 import no.nav.hag.utils.bakgrunnsjobb.BakgrunnsjobbRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.assertThrows
 import java.time.LocalDateTime
 import java.util.UUID
 
@@ -44,12 +45,16 @@ class UtsattOppgaveConsumerTest {
     @Test
     fun `Skal behandle UtsattOppgave`() {
         consumer.behandle(utsattOppgaveDto, raw)
-        verify(exactly = 1) {
+
+        verifySequence {
             utsattOppgaveService.behandleUtsattOppgave(
                 inntektsmeldingId = utsattOppgaveDto.dokumentId,
                 oppdateringstype = utsattOppgaveDto.oppdateringstype,
                 timeout = utsattOppgaveDto.timeout,
             )
+        }
+        verify(exactly = 0) {
+            bakgrunnsjobbRepo.save(any())
         }
     }
 
@@ -57,43 +62,23 @@ class UtsattOppgaveConsumerTest {
     fun `Skal opprette bakgrunnsjobb dersom behandling feiler`() {
         every {
             utsattOppgaveService.behandleUtsattOppgave(any(), any(), any())
-        } throws RuntimeException("Feil!")
+        } throws NullPointerException()
+
         consumer.behandle(utsattOppgaveDto, raw)
-        verify(exactly = 1) { bakgrunnsjobbRepo.save(any()) }
-    }
 
-    @Test
-    fun `Helsesjekk - isready - skal gi feilmelding før oppstart`() {
-        assertThrows<IllegalStateException> {
-            runBlocking {
-                consumer.runReadynessCheck()
-            }
+        verifySequence {
+            utsattOppgaveService.behandleUtsattOppgave(any(), any(), any())
+            bakgrunnsjobbRepo.save(any())
         }
     }
 
     @Test
-    fun `Helsesjekk - isready - skal ikke gi feilmelding etter oppstart`() {
-        consumer.setIsReady(true)
-        runBlocking {
-            consumer.runReadynessCheck()
-        }
+    fun `Helsesjekk 'isReady' skal gi 'false' før oppstart`() {
+        consumer.isReady.shouldBeFalse()
     }
 
     @Test
-    fun `Helsesjekk - liveness - skal gi feilmelding når feil oppstår`() {
-        consumer.setHasError(true)
-        assertThrows<IllegalStateException> {
-            runBlocking {
-                consumer.runLivenessCheck()
-            }
-        }
-    }
-
-    @Test
-    fun `Helsesjekk - liveness - skal ikke gi feilmelding når alt virker`() {
-        consumer.setHasError(false)
-        runBlocking {
-            consumer.runLivenessCheck()
-        }
+    fun `Helsesjekk 'isAlive' skal gi 'true' før oppstart`() {
+        consumer.isAlive.shouldBeTrue()
     }
 }

@@ -7,7 +7,6 @@ import no.nav.hag.spinosaurus.client.LeaderElectionClient
 import no.nav.hag.spinosaurus.client.Norg2Client
 import no.nav.hag.spinosaurus.client.createHttpClient
 import no.nav.hag.spinosaurus.consumer.InntektsmeldingConsumer
-import no.nav.hag.spinosaurus.consumer.KubernetesProbeManager
 import no.nav.hag.spinosaurus.consumer.UtsattOppgaveConsumer
 import no.nav.hag.spinosaurus.consumer.commonAivenProps
 import no.nav.hag.spinosaurus.consumer.inntektsmeldingAivenProps
@@ -77,6 +76,11 @@ class AppComponents {
         UtgaattOppgaveJobb(
             utsattOppgaveService,
         ) { clients.leaderElectionClient.isLeader() }
+    val health =
+        listOf(
+            inntektsmeldingConsumer,
+            utsattOppgaveConsumer,
+        )
 
     fun migrateDatabase() {
         logger.info("Starter databasemigrering.")
@@ -92,23 +96,14 @@ class AppComponents {
     }
 
     fun startConsumers() {
-        logger.info("Starter lytting for UtsattOppgave hendelser...")
+        logger.info("Lytter etter UtsattOppgave-hendelser...")
         thread(start = true) {
             utsattOppgaveConsumer.start()
         }
 
-        logger.info("Starter lytting for mottak fra simba...")
-        logger.info("InntektsmeldingConsumer = $inntektsmeldingConsumer")
+        logger.info("Lytter etter inntektsmelding fra Simba...")
         thread(start = true) {
-            logger.info("Starter inntektsmeldingConsumer-tråd")
             inntektsmeldingConsumer.start()
-        }
-
-        logger.info("Registrerer helsesjekker for kafka konsumentene...")
-        listOf(utsattOppgaveConsumer, inntektsmeldingConsumer).forEach {
-            logger.info("Registrerer helsesjekker for ${it.javaClass}")
-            KubernetesProbeManager.registerLivenessComponent(it)
-            KubernetesProbeManager.registerReadynessComponent(it)
         }
     }
 
